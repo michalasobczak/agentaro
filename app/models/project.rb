@@ -5,15 +5,26 @@ class Project < ApplicationRecord
   belongs_to :group
   has_many :conversations, dependent: :destroy
 
+  before_validation :normalize_working_dir
+
   validates :name, presence: true
   validates :working_dir, presence: true
   validates :permission_mode, inclusion: { in: PERMISSION_MODES }
-  validate :working_dir_must_exist
+  validate :working_dir_must_be_existing_absolute_dir
 
   private
 
-  def working_dir_must_exist
-    return if working_dir.blank? || File.directory?(working_dir)
-    errors.add(:working_dir, "nie istnieje jako katalog")
+  # "~" rozwiniete, koncowy "/" usuniety (SPEC 004 G6). Sciezki wzglednej nie zgadujemy.
+  def normalize_working_dir
+    path = working_dir.to_s.strip
+    path = path.sub(/\A~(?=\/|\z)/, Dir.home) if path.start_with?("~")
+    path = path.chomp("/") while path.length > 1 && path.end_with?("/")
+    self.working_dir = path.presence
+  end
+
+  def working_dir_must_be_existing_absolute_dir
+    return if working_dir.blank?
+    return errors.add(:working_dir, "musi być ścieżką bezwzględną (zaczynać się od / lub ~)") unless working_dir.start_with?("/")
+    errors.add(:working_dir, "nie istnieje jako katalog") unless File.directory?(working_dir)
   end
 end

@@ -2,10 +2,14 @@
   <%= render "shared/errors", record: project %>
   <div><%= f.label :name, "Nazwa projektu" %><%= f.text_field :name, autofocus: true %></div>
   <div><%= f.label :group_id, "Grupa" %><%= f.collection_select :group_id, @groups, :id, :name %></div>
-  <div>
+  <div data-controller="path-complete" data-path-complete-url-value="<%= directories_path %>">
     <%= f.label :working_dir, "Katalog roboczy" %>
-    <%= f.text_field :working_dir, placeholder: "/Users/…/moj-projekt" %>
-    <p class="hint">Pełna ścieżka do istniejącego katalogu. W nim CLI czyta i edytuje pliki.</p>
+    <%= f.text_field :working_dir, placeholder: "~/… albo /Users/…/moj-projekt", autocomplete: "off",
+          spellcheck: false, list: "working-dir-suggestions",
+          data: { path_complete_target: "input",
+                  action: "input->path-complete#input focus->path-complete#input keydown->path-complete#keydown" } %>
+    <datalist id="working-dir-suggestions" data-path-complete-target="list"></datalist>
+    <p class="hint">Pełna ścieżka do istniejącego katalogu (Tab dopełnia, <code>~</code> = katalog domowy). W nim CLI czyta i edytuje pliki.</p>
   </div>
   <div>
     <%= f.label :permission_mode, "Tryb uprawnień narzędzi" %>

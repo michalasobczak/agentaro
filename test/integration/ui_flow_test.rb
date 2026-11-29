@@ -75,6 +75,25 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     assert_select ".msg.user .content", "**nie pogrubiaj**"
   end
 
+  test "directory completion returns JSON for local requests" do
+    get directories_path, params: { q: Rails.root.join("ap").to_s }
+    assert_response :success
+    data = response.parsed_body
+    assert_equal Dir.home, data["home"]
+    assert_includes data["paths"], Rails.root.join("app").to_s
+  end
+
+  test "directory completion is forbidden for non-local requests" do
+    get directories_path, params: { q: "/" }, env: { "REMOTE_ADDR" => "10.1.2.3" }
+    assert_response :forbidden
+  end
+
+  test "project form has path completion wired up" do
+    group = Group.create!(name: "G")
+    get new_project_path(group_id: group.id)
+    assert_select "[data-controller=path-complete] input[list=working-dir-suggestions]"
+  end
+
   test "invalid project shows errors" do
     group = Group.create!(name: "G")
     post projects_path, params: { project: { group_id: group.id, name: "X", working_dir: "/nie/ma/takiego",
