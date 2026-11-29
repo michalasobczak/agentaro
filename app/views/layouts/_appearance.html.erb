@@ -1,0 +1,23 @@
+<%# SPEC 008: theme and light/dark/auto selector (sidebar footer). %>
+<details class="appearance" data-controller="theme">
+  <summary title="Theme and light/dark mode">Appearance</summary>
+  <div class="appearance-pop">
+    <div class="appearance-modes" role="group" aria-label="Mode">
+      <% Appearance::MODES.each do |mode| %>
+        <button type="button" data-theme-target="mode" data-action="theme#setMode"
+                data-theme-value-param="<%= mode %>"><%= mode.capitalize %></button>
+      <% end %>
+    </div>
+    <div class="appearance-themes" role="group" aria-label="Theme">
+      <% Appearance::THEMES.each do |theme| %>
+        <button type="button" class="appearance-theme" data-theme-target="theme" data-action="theme#setTheme"
+                data-theme-value-param="<%= theme %>">
+          <span class="swatch" data-theme="<%= theme %>" data-variant="<%= appearance.variant %>" data-theme-target="swatch">
+            <span class="sw-side"></span><span class="sw-panel"><span class="sw-text"></span><span class="sw-accent"></span></span>
+          </span>
+          <span class="appearance-name"><%= theme.capitalize %></span>
+        </button>
+      <% end %>
+    </div>
+  </div>
+</details>

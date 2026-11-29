@@ -5,6 +5,10 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **Themes (SPEC 008)** — default, hacker, manager, dev, night, black, solarized, each light
+  and dark; mode light/dark/auto (auto follows the OS live); selector with swatches in the sidebar
+  footer; choice in cookies and rendered on `<html>` for first paint; all colors, fonts, radii and
+  spacing are tokens in `themes.css`; an automated contrast check covers all 14 combinations.
 - **Codex adapter (SPEC 007)** — `codex exec --json --skip-git-repo-check`, prompt via stdin,
   `-m` model, `resume <thread_id>`; permission modes map to the Codex sandbox (`bypassPermissions` ->
   `--dangerously-bypass-approvals-and-sandbox`, `plan` -> read-only, others -> workspace-write);

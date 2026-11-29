@@ -4,7 +4,7 @@ import "controllers"
 
 // The "⋯" menu (details) closes when clicking outside it.
 document.addEventListener("click", (event) => {
-  document.querySelectorAll("details.menu[open]").forEach((menu) => {
+  document.querySelectorAll("details.menu[open], details.appearance[open]").forEach((menu) => {
     if (!menu.contains(event.target)) menu.removeAttribute("open")
   })
 })

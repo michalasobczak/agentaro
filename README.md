@@ -16,6 +16,7 @@ gems, run.
 | Groups & projects (collapse, drag & drop order, archive, delete) | done |
 | OpenCode adapter, choosing/switching CLI and model per conversation | done |
 | Codex adapter | done |
+| Themes (7, each light and dark) and light/dark/auto mode | done |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
 | Discussion mode (several CLIs in one natural thread) + cross-analysis | specified in SPEC 001, not built |
 
@@ -60,6 +61,9 @@ bin/rails test
   A conversation is titled after its first message; rename it from the "⋯" menu.
 - **Chat** — Enter sends, Shift+Enter adds a new line. Answers stream live and are rendered
   as Markdown. Tool calls appear as collapsible blocks with their arguments and results.
+- **Appearance** — "Appearance" in the sidebar footer: themes default, hacker, manager, dev,
+  night, black and solarized, each with a light and a dark variant, and the mode light, dark or
+  auto (follows the OS, also live). Applied at once, remembered in cookies, rendered on first paint.
 - **Choosing the CLI and model** — the conversation header has a CLI selector and a model field
   (with suggestions). A change applies from the next turn and leaves a note in the thread; every
   answer is labelled with the CLI and model that wrote it. Switching keeps context: a CLI that
@@ -148,3 +152,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [005](specs/005-conversation-flow.md) | One-click conversations, typing while answering, full permissions | closed |
 | [006](specs/006-opencode-and-model-switching.md) | OpenCode adapter, choosing/switching CLI and model | closed |
 | [007](specs/007-codex-adapter.md) | Codex adapter | closed |
+| [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed |
