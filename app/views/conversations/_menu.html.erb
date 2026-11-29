@@ -1,0 +1,14 @@
+<details class="menu">
+  <summary title="Akcje rozmowy">⋯</summary>
+  <div class="menu-items">
+    <button type="button" data-controller="rename" data-rename-url-value="<%= conversation_path(conversation) %>"
+            data-rename-title-value="<%= conversation.title %>" data-action="rename#rename">Zmień nazwę</button>
+    <% if conversation.archived? %>
+      <%= button_to "Przywróć", unarchive_conversation_path(conversation), method: :patch %>
+    <% else %>
+      <%= button_to "Archiwizuj", archive_conversation_path(conversation), method: :patch %>
+    <% end %>
+    <%= button_to "Usuń…", conversation_path(conversation), method: :delete, class: "danger",
+          form: { data: { turbo_confirm: "Usunąć rozmowę „#{conversation.display_title}” i wszystkie jej wiadomości?" } } %>
+  </div>
+</details>

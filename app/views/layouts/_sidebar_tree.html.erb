@@ -1,0 +1,55 @@
+<%# SPEC 003: grupy i projekty w recznej kolejnosci (przeciaganie), zwijane, z menu "⋯".
+    Grupa/projekt z otwarta rozmowa jest zawsze rozwiniety. %>
+<% current_project_id = @conversation&.project_id || (@project.id if @project&.persisted?) %>
+<% groups = Group.active.ordered.includes(projects: :conversations).to_a %>
+<% if groups.empty? %>
+  <p class="hint">Brak grup. <%= link_to "Utwórz pierwszą", new_group_path %>.</p>
+<% end %>
+<div class="tree-groups" data-controller="sortable"
+     data-sortable-url-value="<%= reorder_groups_path %>" data-sortable-handle-value=".tree-group">
+  <% groups.each do |g| %>
+    <% projects = g.projects.select(&:active?) %>
+    <% open = !g.collapsed || projects.any? { |p| p.id == current_project_id } %>
+    <section class="tree-group-block <%= "collapsed" unless open %>" data-sortable-id="<%= g.id %>"
+             data-controller="collapse" data-collapse-url-value="<%= collapse_group_path(g) %>">
+      <div class="tree-group">
+        <button type="button" class="caret" data-action="collapse#toggle" aria-label="Zwiń/rozwiń grupę">▾</button>
+        <span class="tree-name"><%= g.name %></span>
+        <%= render "groups/menu", group: g %>
+      </div>
+      <div class="tree-children tree-projects" data-controller="sortable"
+           data-sortable-url-value="<%= reorder_projects_path %>" data-sortable-group-value="projects"
+           data-sortable-group-id-value="<%= g.id %>" data-sortable-handle-value=".tree-project">
+        <% projects.each do |p| %>
+          <% conversations = p.conversations.select(&:active?).sort_by { |c| [c.updated_at, c.id] }.reverse %>
+          <% p_open = !p.collapsed || p.id == current_project_id %>
+          <div class="tree-project-block <%= "collapsed" unless p_open %>" data-sortable-id="<%= p.id %>"
+               data-controller="collapse" data-collapse-url-value="<%= collapse_project_path(p) %>">
+            <div class="tree-project">
+              <button type="button" class="caret" data-action="collapse#toggle" aria-label="Zwiń/rozwiń projekt">▾</button>
+              <%= link_to p.name, project_path(p), class: "tree-name" %>
+              <%= button_to "+", conversations_path, params: { conversation: { project_id: p.id } },
+                    class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
+              <%= render "projects/menu", project: p %>
+            </div>
+            <div class="tree-children">
+              <% conversations.first(8).each do |c| %>
+                <div class="tree-conv-row">
+                  <%= link_to c.display_title, conversation_path(c), id: dom_id(c, :nav),
+                        class: ["tree-conv", ("active" if c.id == @conversation&.id)] %>
+                  <%= render "conversations/menu", conversation: c %>
+                </div>
+              <% end %>
+              <% if conversations.size > 8 %>
+                <%= link_to "pokaż wszystkie (#{conversations.size})", project_path(p), class: "tree-more" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+        <% if projects.empty? %>
+          <div class="tree-empty">pusta — <%= link_to "dodaj projekt", new_project_path(group_id: g.id) %> albo przeciągnij tu</div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

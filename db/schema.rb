@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_150000) do
     t.datetime "updated_at", null: false
     t.string "provider_key"
     t.string "cli_session_id"
+    t.datetime "archived_at"
     t.index ["project_id"], name: "index_conversations_on_project_id"
   end
 
@@ -36,7 +37,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_150000) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "position"
+    t.boolean "collapsed", default: false, null: false
+    t.datetime "archived_at"
     t.index ["name"], name: "index_groups_on_name"
+    t.index ["position"], name: "index_groups_on_position"
   end
 
   create_table "messages", force: :cascade do |t|
@@ -60,6 +65,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "permission_mode", default: "bypassPermissions", null: false
+    t.integer "position"
+    t.boolean "collapsed", default: false, null: false
+    t.datetime "archived_at"
+    t.index ["group_id", "position"], name: "index_projects_on_group_id_and_position"
     t.index ["group_id"], name: "index_projects_on_group_id"
   end
 

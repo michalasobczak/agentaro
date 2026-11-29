@@ -57,6 +57,7 @@ class ConversationTurn
   def self.start(conversation, content)
     content = content.to_s.strip
     raise Invalid, "Pusta wiadomość" if content.empty?
+    raise Invalid, "Rozmowa jest zarchiwizowana — przywróć ją, żeby kontynuować" if conversation.archived?
 
     conversation.with_lock do
       # Rozmowa bez tytulu dostaje go z pierwszej wiadomosci.

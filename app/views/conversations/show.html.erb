@@ -2,12 +2,15 @@
 <%= turbo_stream_from @conversation %>
 <div class="chat">
   <header class="chat-head">
-    <h1 id="chat-title"><%= @conversation.display_title %></h1>
-    <div class="meta">
-      <%= @conversation.project.group.name %> / <%= @conversation.project.name %>
-      · <%= @conversation.provider.name rescue @conversation.provider_key %>
-      · uprawnienia: <code><%= @conversation.project.permission_mode %></code>
+    <div>
+      <h1 id="chat-title"><%= @conversation.display_title %></h1>
+      <div class="meta">
+        <%= @conversation.project.group.name %> / <%= link_to @conversation.project.name, project_path(@conversation.project) %>
+        · <%= @conversation.provider.name rescue @conversation.provider_key %>
+        · uprawnienia: <code><%= @conversation.project.permission_mode %></code>
+      </div>
     </div>
+    <%= render "conversations/menu", conversation: @conversation %>
   </header>
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>
@@ -15,5 +18,12 @@
     <% end %>
     <%= render partial: "messages/message", collection: @conversation.messages, as: :message %>
   </div>
-  <%= render "conversations/composer", conversation: @conversation %>
+  <% if @conversation.archived? %>
+    <div class="archived-banner">
+      <span>Ta rozmowa jest zarchiwizowana. Przywróć ją, żeby kontynuować.</span>
+      <%= button_to "Przywróć", unarchive_conversation_path(@conversation), method: :patch, class: "btn" %>
+    </div>
+  <% else %>
+    <%= render "conversations/composer", conversation: @conversation %>
+  <% end %>
 </div>

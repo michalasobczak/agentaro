@@ -1,0 +1,11 @@
+<% conv_count = group.projects.sum { |p| p.conversations.size } %>
+<details class="menu">
+  <summary title="Akcje grupy">⋯</summary>
+  <div class="menu-items">
+    <%= link_to "+ Projekt", new_project_path(group_id: group.id) %>
+    <%= link_to "Zmień nazwę", edit_group_path(group) %>
+    <%= button_to "Archiwizuj", archive_group_path(group), method: :patch %>
+    <%= button_to "Usuń…", group_path(group), method: :delete, class: "danger",
+          form: { data: { turbo_confirm: "Usunąć grupę „#{group.name}”? Usunie #{group.projects.size} projektów i #{conv_count} rozmów. Pliki na dysku zostają." } } %>
+  </div>
+</details>

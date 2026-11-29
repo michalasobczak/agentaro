@@ -1,0 +1,26 @@
+<% content_for(:title) { @project.name } %>
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1><%= @project.name %></h1>
+      <div class="meta"><%= @project.group.name %> · <code><%= @project.working_dir %></code> · uprawnienia: <code><%= @project.permission_mode %></code></div>
+    </div>
+    <%= button_to "+ Nowa rozmowa", conversations_path, params: { conversation: { project_id: @project.id } }, class: "btn" %>
+  </div>
+  <% if @conversations.empty? %>
+    <p class="empty">Brak rozmów w tym projekcie.</p>
+  <% else %>
+    <ul class="list">
+      <% @conversations.each do |c| %>
+        <li>
+          <%= link_to c.display_title, c %>
+          <span class="meta">ostatnia aktywność <%= l(c.updated_at, format: :short) %></span>
+          <span class="list-actions"><%= render "conversations/menu", conversation: c %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if @archived_count.positive? %>
+    <p class="meta"><%= link_to "#{@archived_count} zarchiwizowanych rozmów", archive_path %></p>
+  <% end %>
+</div>

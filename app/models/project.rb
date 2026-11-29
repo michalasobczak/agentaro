@@ -2,8 +2,17 @@ class Project < ApplicationRecord
   # Tryby akceptowane przez `claude --permission-mode` (sprawdzone w claude --help).
   PERMISSION_MODES = %w[acceptEdits auto dontAsk plan manual bypassPermissions].freeze
 
+  include Archivable
+  include Positioned
+
   belongs_to :group
   has_many :conversations, dependent: :destroy
+
+  scope :ordered, -> { order(:position, :id) }
+
+  def self.position_scope_for(project) = where(group_id: project.group_id)
+
+  def busy? = conversations.joins(:messages).merge(Message.pending).exists?
 
   before_validation :normalize_working_dir
 

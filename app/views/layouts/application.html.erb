@@ -19,28 +19,11 @@
           <%= link_to "+ Grupa", new_group_path, class: "side-link side-link-add", title: "Nowa grupa" %>
         </div>
         <nav class="tree">
-          <% groups = Group.includes(projects: :conversations).order(:name) %>
-          <% if groups.empty? %>
-            <p class="hint">Brak grup. <%= link_to "Utwórz pierwszą", new_group_path %>.</p>
-          <% end %>
-          <% groups.each do |g| %>
-            <div class="tree-group">
-              <%= link_to g.name, groups_path(anchor: dom_id(g)) %>
-              <%= link_to "+ projekt", new_project_path(group_id: g.id), class: "tree-group-add" %>
-            </div>
-            <% g.projects.each do |p| %>
-              <div class="tree-project">
-                <span><%= p.name %></span>
-                <%= button_to "+", conversations_path, params: { conversation: { project_id: p.id } },
-                      class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
-              </div>
-              <% p.conversations.sort_by(&:created_at).reverse.first(8).each do |c| %>
-                <%= link_to c.display_title, conversation_path(c), id: dom_id(c, :nav),
-                      class: ["tree-conv", ("active" if current_page?(conversation_path(c)))] %>
-              <% end %>
-            <% end %>
-          <% end %>
+          <%= render "layouts/sidebar_tree" %>
         </nav>
+        <div class="sidebar-foot">
+          <%= link_to "Archiwum", archive_path, class: ("active" if current_page?(archive_path)) %>
+        </div>
       </aside>
       <main class="main" data-controller="autoscroll">
         <% if notice %><div class="flash notice"><%= notice %></div><% end %>

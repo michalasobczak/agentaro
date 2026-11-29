@@ -126,8 +126,8 @@ class UiFlowTest < ActionDispatch::IntegrationTest
   test "deleting a group removes its projects" do
     group = Group.create!(name: "G")
     Project.create!(group: group, name: "P", working_dir: Rails.root.to_s)
-    delete group_path(group)
-    assert_redirected_to groups_path
+    delete group_path(group), headers: { "Referer" => groups_url }
+    assert_redirected_to groups_url
     assert_equal 0, Project.count
   end
 end

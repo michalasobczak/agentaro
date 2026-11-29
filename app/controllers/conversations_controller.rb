@@ -1,8 +1,9 @@
 class ConversationsController < ApplicationController
   before_action :load_form_data, only: %i[new create]
+  before_action :set_conversation, only: %i[update destroy archive unarchive]
 
   def index
-    @conversations = Conversation.includes(project: :group).order(created_at: :desc).limit(30)
+    @conversations = Conversation.active.includes(project: :group).recent.limit(30)
   end
 
   def new
@@ -43,6 +44,30 @@ class ConversationsController < ApplicationController
     @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
   end
 
+  # SPEC 003: zmiana nazwy z menu "⋯".
+  def update
+    title = params.dig(:conversation, :title).to_s.squish.truncate(120)
+    @conversation.update!(title: title.presence)
+    redirect_back_safely
+  end
+
+  def archive
+    return redirect_back_safely(alert: busy_message) if @conversation.busy?
+    @conversation.archive!
+    redirect_back_safely(notice: "Zarchiwizowano rozmowę „#{@conversation.display_title}”.")
+  end
+
+  def unarchive
+    @conversation.unarchive!
+    redirect_back_safely(notice: "Przywrócono rozmowę „#{@conversation.display_title}”.")
+  end
+
+  def destroy
+    return redirect_back_safely(alert: busy_message) if @conversation.busy?
+    @conversation.destroy
+    redirect_back_safely(notice: "Usunięto rozmowę „#{@conversation.display_title}”.")
+  end
+
   # SPEC 004: przerwanie trwajacej odpowiedzi. Bez trwajacej odpowiedzi nic nie robi.
   def stop
     conversation = Conversation.find(params[:id])
@@ -54,8 +79,13 @@ class ConversationsController < ApplicationController
 
   private
 
+  def set_conversation = @conversation = Conversation.find(params[:id])
+
+  def busy_message = "Model jeszcze odpowiada w tej rozmowie — poczekaj albo przerwij odpowiedź (Stop)."
+
   def load_form_data
-    @projects = Project.includes(:group).order("groups.name, projects.name").references(:group)
+    @projects = Project.active.joins(:group).merge(Group.active).includes(:group)
+                       .order("groups.position, projects.position")
     @providers = CliProvider.enabled.order(:name)
   end
 
@@ -65,7 +95,7 @@ class ConversationsController < ApplicationController
 
   def default_project_id
     Conversation.find_by(id: params[:from])&.project_id ||
-      Conversation.order(updated_at: :desc).first&.project_id ||
-      Project.order(:id).first&.id
+      Conversation.active.recent.first&.project_id ||
+      @projects.first&.id
   end
 end

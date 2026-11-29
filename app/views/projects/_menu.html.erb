@@ -1,0 +1,10 @@
+<details class="menu">
+  <summary title="Akcje projektu">⋯</summary>
+  <div class="menu-items">
+    <%= link_to "Wszystkie rozmowy", project_path(project) %>
+    <%= link_to "Edytuj", edit_project_path(project) %>
+    <%= button_to "Archiwizuj", archive_project_path(project), method: :patch %>
+    <%= button_to "Usuń…", project_path(project), method: :delete, class: "danger",
+          form: { data: { turbo_confirm: "Usunąć projekt „#{project.name}”? Usunie #{project.conversations.size} rozmów. Katalog roboczy na dysku zostaje." } } %>
+  </div>
+</details>

@@ -1,11 +1,29 @@
 Rails.application.routes.draw do
   root "conversations#index"
-  resources :groups, except: :show
-  resources :projects, except: %i[index show]
+
+  # SPEC 003: kolejnosc, zwijanie, archiwizacja
+  concern :organizable do
+    collection { patch :reorder }
+    member do
+      patch :archive
+      patch :unarchive
+      patch :collapse
+    end
+  end
+
+  resources :groups, except: :show, concerns: :organizable
+  resources :projects, except: :index, concerns: :organizable
   get "directories" => "directories#index", as: :directories
-  resources :conversations, only: %i[index new create show] do
-    post :stop, on: :member
+  get "archive" => "archive#index", as: :archive
+
+  resources :conversations, only: %i[index new create show update destroy] do
+    member do
+      post :stop
+      patch :archive
+      patch :unarchive
+    end
     resources :messages, only: :create
   end
+
   get "up" => "rails/health#show", as: :rails_health_check
 end

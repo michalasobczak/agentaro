@@ -1,8 +1,10 @@
 class GroupsController < ApplicationController
+  include Organizable
+
   before_action :set_group, only: %i[edit update destroy]
 
   def index
-    @groups = Group.includes(projects: :conversations).order(:name)
+    @groups = Group.active.ordered.includes(projects: :conversations)
   end
 
   def new
@@ -29,12 +31,22 @@ class GroupsController < ApplicationController
   end
 
   def destroy
+    return redirect_back_safely(alert: "Model odpowiada w jednej z rozmów tej grupy — poczekaj albo przerwij odpowiedź.") if @group.busy?
     @group.destroy
-    redirect_to groups_path, notice: "Usunięto grupę „#{@group.name}” razem z projektami i rozmowami.", status: :see_other
+    redirect_back_safely(notice: "Usunięto grupę „#{@group.name}” razem z projektami i rozmowami.")
+  end
+
+  # Kolejnosc grup z przeciagania: ids[] w kolejnosci z ekranu.
+  def reorder
+    Group.reorder!(params[:ids])
+    head :no_content
+  rescue Positioned::InvalidOrder => e
+    render plain: e.message, status: :unprocessable_entity
   end
 
   private
 
+  def organized_class = Group
   def set_group = @group = Group.find(params[:id])
   def group_params = params.require(:group).permit(:name)
 end

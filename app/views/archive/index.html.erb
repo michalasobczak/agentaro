@@ -1,0 +1,72 @@
+<% content_for(:title) { "Archiwum" } %>
+<div class="page">
+  <h1>Archiwum</h1>
+  <p class="meta">Zarchiwizowane elementy są ukryte, ale niczego nie usunięto. Przywrócenie wraca element na poprzednie miejsce.</p>
+
+  <% if @groups.empty? && @projects.empty? && @conversations.empty? %>
+    <p class="empty">Archiwum jest puste.</p>
+  <% end %>
+
+  <% if @groups.any? %>
+    <section class="card">
+      <h2>Grupy</h2>
+      <table class="table">
+        <tbody>
+          <% @groups.each do |g| %>
+            <tr>
+              <td><strong><%= g.name %></strong></td>
+              <td class="meta"><%= g.projects.size %> projektów · zarchiwizowano <%= l(g.archived_at, format: :short) %></td>
+              <td class="cell-actions"><div class="actions-inline">
+                <%= button_to "Przywróć", unarchive_group_path(g), method: :patch, class: "link-button" %>
+                <%= button_to "Usuń trwale", group_path(g), method: :delete, class: "link-danger",
+                      form: { data: { turbo_confirm: "Usunąć trwale grupę „#{g.name}” z #{g.projects.size} projektami i ich rozmowami?" } } %>
+              </div></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
+  <% if @projects.any? %>
+    <section class="card">
+      <h2>Projekty</h2>
+      <table class="table">
+        <tbody>
+          <% @projects.each do |p| %>
+            <tr>
+              <td><strong><%= p.name %></strong> <span class="meta">w <%= p.group.name %><%= " (grupa w archiwum)" if p.group.archived? %></span></td>
+              <td class="meta"><%= p.conversations.size %> rozmów · zarchiwizowano <%= l(p.archived_at, format: :short) %></td>
+              <td class="cell-actions"><div class="actions-inline">
+                <%= button_to "Przywróć", unarchive_project_path(p), method: :patch, class: "link-button" %>
+                <%= button_to "Usuń trwale", project_path(p), method: :delete, class: "link-danger",
+                      form: { data: { turbo_confirm: "Usunąć trwale projekt „#{p.name}” i #{p.conversations.size} rozmów?" } } %>
+              </div></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
+  <% if @conversations.any? %>
+    <section class="card">
+      <h2>Rozmowy</h2>
+      <table class="table">
+        <tbody>
+          <% @conversations.each do |c| %>
+            <tr>
+              <td><%= link_to c.display_title, c %></td>
+              <td class="meta"><%= c.project.group.name %> / <%= c.project.name %> · zarchiwizowano <%= l(c.archived_at, format: :short) %></td>
+              <td class="cell-actions"><div class="actions-inline">
+                <%= button_to "Przywróć", unarchive_conversation_path(c), method: :patch, class: "link-button" %>
+                <%= button_to "Usuń trwale", conversation_path(c), method: :delete, class: "link-danger",
+                      form: { data: { turbo_confirm: "Usunąć trwale rozmowę „#{c.display_title}”?" } } %>
+              </div></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>
