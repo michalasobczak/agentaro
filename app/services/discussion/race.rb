@@ -127,7 +127,7 @@ module Discussion
       speakers = choose
       if speakers.empty?
         return write_conclusion if concluding
-        conversation.participants.each { |p| set_state(p, "idle") unless p.state == "error" }
+        Broadcasts.set_all(conversation, "idle", broadcaster)
         return
       end
 
@@ -198,8 +198,7 @@ module Discussion
     end
 
     def set_state(participant, state)
-      participant.update!(state: state)
-      Broadcasts.participants(conversation, broadcaster)
+      Broadcasts.set_state(participant, state, broadcaster)
     end
 
     def appended(message)
@@ -265,7 +264,7 @@ module Discussion
       conversation.update!(phase: "discussing", phase_message_id: nil, phase_arg: nil)
       message = Analysis.start(conversation, writer, kind: "conclusion")
       appended(message)
-      conversation.participants.each { |p| set_state(p, "idle") unless p.state == "error" }
+      Broadcasts.set_all(conversation, "idle", broadcaster)
       Analysis.new(message, focus: focus, broadcaster: broadcaster).run
     end
 

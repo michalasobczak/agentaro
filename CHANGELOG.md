@@ -70,6 +70,8 @@ What was actually built. Intent and scope live in `specs/`.
 - The adapter forces UTF-8 on CLI pipes, independent of the server locale.
 
 ### Fixed
+- The channel participant bar shows who is thinking, speaking or passed: it was rendered from a
+  participant list loaded earlier and stayed "idle"; state changes and bar updates are now serialized.
 - CLIs get `PWD` set to the project directory: OpenCode took its project from `PWD` and worked in
   the Rails server's directory instead of the project (existing OpenCode sessions outside agentaro2 reset).
 - The app no longer hangs when a file changes during a long CLI turn: CLI work runs outside the Rails

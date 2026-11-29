@@ -33,8 +33,7 @@ module Discussion
       result(proposals, ballots)
     ensure
       conversation.update!(phase: "discussing", phase_message_id: nil, phase_arg: nil) if conversation.phase == "voting"
-      conversation.participants.each { |p| p.update!(state: "idle") unless p.state == "error" }
-      Broadcasts.participants(conversation, broadcaster)
+      Broadcasts.set_all(conversation, "idle", broadcaster)
       Race.unregister_runner(conversation.id, self)
       @done << true
       Broadcasts.status(conversation, broadcaster)
@@ -165,8 +164,7 @@ module Discussion
     end
 
     def set_state(participant, state)
-      participant.update!(state: state)
-      Broadcasts.participants(conversation, broadcaster)
+      Broadcasts.set_state(participant, state, broadcaster)
     end
   end
 end

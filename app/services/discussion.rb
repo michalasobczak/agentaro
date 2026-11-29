@@ -32,8 +32,7 @@ module Discussion
       channel.messages.create!(role: "user", content: content, kind: kind)
     end
     channel.update!(phase: "discussing", phase_message_id: nil, phase_arg: nil)
-    channel.participants.each { |p| p.update!(state: "idle") }
-    Broadcasts.participants(channel, broadcaster)
+    Broadcasts.set_all(channel, "idle", broadcaster, keep: [])
     note!(channel, Vote::CANCELLED_NOTE, broadcaster) if was_voting && command&.name != "vote"
 
     case command&.name
@@ -75,8 +74,7 @@ module Discussion
 
   def stop!(channel)
     Race.stop(channel.id)
-    channel.participants.each { |p| p.update!(state: "idle") unless p.state == "error" }
-    Broadcasts.participants(channel)
+    Broadcasts.set_all(channel, "idle")
     Broadcasts.status(channel)
   end
 end
