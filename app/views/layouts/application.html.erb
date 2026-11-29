@@ -12,7 +12,8 @@
     <div class="app">
       <aside class="sidebar">
         <%= link_to "Agentaro", root_path, class: "brand" %>
-        <%= link_to "+ Nowa rozmowa", new_conversation_path, class: "btn btn-block" %>
+        <%# Jedno kliknięcie = nowa rozmowa w projekcie bieżącej (albo ostatnio aktywnej) rozmowy. %>
+        <%= button_to "+ Nowa rozmowa", conversations_path(from: @conversation&.id), class: "btn btn-block" %>
         <div class="side-nav">
           <%= link_to "Grupy i projekty", groups_path, class: ["side-link", ("active" if current_page?(groups_path))] %>
           <%= link_to "+ Grupa", new_group_path, class: "side-link side-link-add", title: "Nowa grupa" %>
@@ -30,7 +31,8 @@
             <% g.projects.each do |p| %>
               <div class="tree-project">
                 <span><%= p.name %></span>
-                <%= link_to "+", new_conversation_path(project_id: p.id), class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
+                <%= button_to "+", conversations_path, params: { conversation: { project_id: p.id } },
+                      class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
               </div>
               <% p.conversations.sort_by(&:created_at).reverse.first(8).each do |c| %>
                 <%= link_to c.display_title, conversation_path(c), class: ["tree-conv", ("active" if current_page?(conversation_path(c)))] %>

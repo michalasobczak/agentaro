@@ -31,7 +31,21 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".tree-project", text: /Agentaro/
     assert_select "##{ActionView::RecordIdentifier.dom_id(conversation.messages.last)}.pending"
-    assert_select "#composer textarea[disabled]"
+    assert_select "#composer textarea:not([disabled])"
+    assert_select "#turn-status button.stop"
+  end
+
+  test "plus button creates a conversation in one click and opens it" do
+    project = Project.create!(group: Group.create!(name: "G"), name: "P", working_dir: Rails.root.to_s)
+    assert_difference -> { Conversation.count }, 1 do
+      post conversations_path, params: { conversation: { project_id: project.id } }
+    end
+    conversation = Conversation.last
+    assert_equal "claude_code", conversation.provider_key
+    assert_redirected_to conversation_path(conversation)
+
+    post conversations_path, params: { from: conversation.id }
+    assert_equal project.id, Conversation.last.project_id
   end
 
   test "sending a message responds with turbo stream and enqueues the job" do
@@ -44,8 +58,14 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_match(/turbo-stream action="append" target="messages"/, response.body)
 
-    post conversation_messages_path(conversation), params: { content: "znowu" }, as: :turbo_stream
-    assert_match(/Model jeszcze odpowiada/, response.body)
+    # SPEC 005: w trakcie odpowiedzi wiadomosc trafia na czat od razu, bez nowego joba.
+    assert_no_enqueued_jobs do
+      post conversation_messages_path(conversation), params: { content: "znowu" }, as: :turbo_stream
+    end
+    assert_response :success
+    assert_match(/turbo-stream action="append" target="messages"/, response.body)
+    assert_match(/czeka/, response.body)
+    assert_equal "queued", conversation.messages.last.status
   end
 
   test "busy composer shows Stop and stop endpoint cancels the pending turn" do

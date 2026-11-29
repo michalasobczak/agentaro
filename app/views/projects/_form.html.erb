@@ -14,8 +14,8 @@
   <div>
     <%= f.label :permission_mode, "Tryb uprawnień narzędzi" %>
     <%= f.select :permission_mode, Project::PERMISSION_MODES %>
-    <p class="hint">Domyślnie <code>acceptEdits</code>. Narzędzia, których tryb nie dopuszcza, są odrzucane i widoczne w rozmowie jako „odrzucone”.</p>
-    <p class="hint warn"><code>bypassPermissions</code>: CLI wykona każde narzędzie bez pytania, łącznie z dowolnymi komendami powłoki w tym katalogu.</p>
+    <p class="hint warn">Domyślnie <code>bypassPermissions</code> — pełne uprawnienia: CLI wykona każde narzędzie bez pytania (WebFetch, edycje, dowolne komendy powłoki).</p>
+    <p class="hint">Węższe tryby (np. <code>acceptEdits</code>) odrzucają narzędzia spoza listy dozwolonych; widać je w rozmowie jako „odrzucone”.</p>
   </div>
   <div>
     <%= f.label :shared_instructions, "Wspólne instrukcje projektu" %>

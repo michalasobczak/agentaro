@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ConversationTurnTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   setup do
     fake_provider!
     group = Group.create!(name: "G")
@@ -71,9 +72,36 @@ class ConversationTurnTest < ActiveSupport::TestCase
     assert_nil @conversation.reload.cli_session_id
   end
 
-  test "busy conversation rejects a new message" do
-    ConversationTurn.start(@conversation, "pierwsza")
-    assert_raises(ConversationTurn::Busy) { ConversationTurn.start(@conversation, "druga") }
+  # SPEC 005: wiadomosc w trakcie odpowiedzi trafia na czat od razu, do modelu w nastepnej turze.
+  test "message sent while the model answers is queued and starts the next turn" do
+    _u1, a1 = ConversationTurn.start(@conversation, "pierwsza")
+    queued, none = ConversationTurn.start(@conversation, "druga")
+    queued2, = ConversationTurn.start(@conversation, "trzecia")
+    assert_nil none
+    assert queued.queued?
+
+    assert_enqueued_with(job: ConversationTurnJob) do
+      with_fake_env(FAKE_TRANSCRIPT: @tool_turn, FAKE_RECORD: @record.path) do
+        ConversationTurn.new(a1).run
+      end
+    end
+    assert_equal "ok", queued.reload.status
+    assert_equal "ok", queued2.reload.status
+    a2 = @conversation.messages.where(role: "assistant").last
+    assert a2.pending?
+    assert_operator a2.id, :>, queued2.id
+
+    with_fake_env(FAKE_TRANSCRIPT: @tool_turn, FAKE_RECORD: @record.path) do
+      ConversationTurn.new(a2).run
+    end
+    first, second = recorded
+    assert_equal "pierwsza", first["stdin"]
+    assert_equal "druga\n\ntrzecia", second["stdin"]
+  end
+
+  test "first message sets the conversation title" do
+    ConversationTurn.start(@conversation, "  Jak   działa Propshaft?  ")
+    assert_equal "Jak działa Propshaft?", @conversation.reload.title
   end
 
   test "empty message is rejected" do

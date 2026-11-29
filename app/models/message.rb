@@ -1,7 +1,8 @@
 class Message < ApplicationRecord
-  STATUSES = %w[pending ok error].freeze
+  # queued - wiadomosc uzytkownika wyslana w trakcie odpowiedzi modelu; trafi do nastepnej tury.
+  STATUSES = %w[pending queued ok error].freeze
 
-  belongs_to :conversation
+  belongs_to :conversation, touch: true # updated_at rozmowy = ostatnia aktywnosc
   has_many :tool_calls, -> { order(:id) }, dependent: :destroy
 
   validates :role, inclusion: { in: %w[user assistant] }
@@ -10,5 +11,6 @@ class Message < ApplicationRecord
   scope :pending, -> { where(status: "pending") }
 
   def pending? = status == "pending"
+  def queued? = status == "queued"
   def error? = status == "error"
 end

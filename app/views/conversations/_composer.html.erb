@@ -1,17 +1,15 @@
-<% busy = conversation.busy? %>
+<%# Pole tekstowe nigdy nie jest blokowane ani podmieniane przez broadcasty (SPEC 005):
+    w trakcie odpowiedzi modelu mozna pisac i wysylac, a pisany tekst nie ginie. %>
 <div id="composer" class="composer">
-  <% if local_assigns[:error] %><div class="flash alert"><%= error %></div><% end %>
+  <div id="composer-error"></div>
   <%= form_with url: conversation_messages_path(conversation), method: :post,
-                data: { controller: "composer", action: "keydown@window->composer#escape" } do %>
+                data: { controller: "composer",
+                        action: "keydown@window->composer#escape turbo:submit-end->composer#submitted" } do %>
     <%= text_area_tag :content, nil,
-          placeholder: busy ? "Model odpowiada… (Esc przerywa)" : "Napisz wiadomość — Enter wysyła, Shift+Enter nowa linia",
-          required: true, disabled: busy, rows: 2,
+          placeholder: "Napisz wiadomość — Enter wysyła, Shift+Enter nowa linia",
+          required: true, rows: 2,
           data: { composer_target: "input", action: "keydown->composer#keydown" } %>
-    <% if busy %>
-      <button type="submit" class="stop" formaction="<%= stop_conversation_path(conversation) %>"
-              formmethod="post" formnovalidate data-composer-target="stop" title="Przerwij (Esc)">Stop</button>
-    <% else %>
-      <button type="submit">Wyślij</button>
-    <% end %>
+    <%= render "conversations/turn_status", conversation: conversation %>
+    <button type="submit">Wyślij</button>
   <% end %>
 </div>

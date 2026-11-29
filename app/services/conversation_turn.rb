@@ -1,12 +1,14 @@
-# Tura w trybie jednego modelu (SPEC 002).
+# Tura w trybie jednego modelu (SPEC 002, SPEC 005).
 #
-#   ConversationTurn.start(conversation, text)  - synchronicznie: zapisuje wiadomosc
-#                                                 uzytkownika i pusty komunikat asystenta (pending)
-#   ConversationTurn.new(assistant).run         - w jobie: uruchamia CLI, zapisuje wynik
-#                                                 i na biezaco wysyla zmiany do UI (Turbo Streams)
+#   ConversationTurn.start(conversation, text)  - synchronicznie: zapisuje wiadomosc uzytkownika.
+#       Gdy model nie odpowiada: tworzy tez pusty komunikat asystenta (pending) -> [user, assistant].
+#       Gdy model wlasnie odpowiada: wiadomosc trafia na czat od razu ze statusem "queued"
+#       i zostanie dostarczona w nastepnej turze -> [user, nil]. Uzytkownik nigdy nie jest blokowany.
+#   ConversationTurn.new(assistant).run         - w jobie: uruchamia CLI, zapisuje wynik,
+#       na biezaco wysyla zmiany do UI (Turbo Streams), a na koniec startuje ture dla
+#       wiadomosci, ktore przyszly w trakcie.
 class ConversationTurn
   class Invalid < StandardError; end
-  class Busy < StandardError; end
 
   BROADCAST_INTERVAL = 0.1 # s, ogranicza czestotliwosc broadcastow fragmentow tekstu
   STOP_GRACE = 3           # s miedzy SIGINT a SIGTERM przy przerwaniu (SPEC 004)
@@ -57,10 +59,15 @@ class ConversationTurn
     raise Invalid, "Pusta wiadomość" if content.empty?
 
     conversation.with_lock do
-      raise Busy, "Model jeszcze odpowiada w tej rozmowie" if conversation.busy?
-      user = conversation.messages.create!(role: "user", content: content)
-      assistant = conversation.messages.create!(role: "assistant", content: "", status: "pending")
-      [user, assistant]
+      # Rozmowa bez tytulu dostaje go z pierwszej wiadomosci.
+      conversation.update!(title: content.squish.truncate(60)) if conversation.title.blank?
+      if conversation.busy?
+        [conversation.messages.create!(role: "user", content: content, status: "queued"), nil]
+      else
+        user = conversation.messages.create!(role: "user", content: content)
+        assistant = conversation.messages.create!(role: "assistant", content: "", status: "pending")
+        [user, assistant]
+      end
     end
   end
 
@@ -110,15 +117,38 @@ class ConversationTurn
     if !resume && @got_output && session_id
       @conversation.update_column(:cli_session_id, session_id)
     end
-    @assistant.save!
+
+    # Pod blokada: zakonczenie tej tury i przejecie wiadomosci z kolejki musza byc
+    # atomowe wzgledem ConversationTurn.start, inaczej powstalyby dwie tury naraz.
+    delivered = []
+    next_assistant = nil
+    @conversation.with_lock do
+      @assistant.save!
+      delivered = @conversation.messages.where(role: "user", status: "queued").to_a
+      if delivered.any?
+        delivered.each { |m| m.update!(status: "ok") }
+        next_assistant = @conversation.messages.create!(role: "assistant", content: "", status: "pending")
+      end
+    end
+
     broadcast(force: true)
-    broadcast_composer
+    if next_assistant
+      delivered.each { |m| broadcast_message(m) }
+      @broadcaster.broadcast_append_to(@conversation, target: "messages",
+                                       partial: "messages/message", locals: { message: next_assistant })
+      ConversationTurnJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(next_assistant.id)
+    end
+    broadcast_turn_status
   end
 
   private
 
+  # Wszystkie wiadomosci uzytkownika od poprzedniej odpowiedzi modelu (kilka, jesli
+  # uzytkownik pisal w trakcie poprzedniej tury).
   def prompt
-    @conversation.messages.where(role: "user").where("id < ?", @assistant.id).last&.content.to_s
+    previous = @conversation.messages.where(role: "assistant").where("id < ?", @assistant.id).maximum(:id) || 0
+    @conversation.messages.where(role: "user").where("id > ? AND id < ?", previous, @assistant.id)
+                 .order(:id).pluck(:content).join("\n\n")
   end
 
   def register
@@ -206,10 +236,18 @@ class ConversationTurn
     )
   end
 
-  def broadcast_composer
+  def broadcast_message(message)
     @broadcaster.broadcast_replace_to(
-      @conversation, target: "composer",
-      partial: "conversations/composer", locals: { conversation: @conversation }
+      @conversation, target: ActionView::RecordIdentifier.dom_id(message),
+      partial: "messages/message", locals: { message: message }
+    )
+  end
+
+  # Podmieniamy tylko pasek stanu (Stop), nigdy pole tekstowe - pisany tekst nie ginie.
+  def broadcast_turn_status
+    @broadcaster.broadcast_replace_to(
+      @conversation, target: "turn-status",
+      partial: "conversations/turn_status", locals: { conversation: @conversation }
     )
   end
 end

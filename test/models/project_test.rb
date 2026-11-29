@@ -3,8 +3,8 @@ require "test_helper"
 class ProjectTest < ActiveSupport::TestCase
   setup { @group = Group.create!(name: "G") }
 
-  test "defaults to acceptEdits" do
-    assert_equal "acceptEdits", Project.new.permission_mode
+  test "defaults to full permissions (bypassPermissions)" do
+    assert_equal "bypassPermissions", Project.new.permission_mode
   end
 
   test "working dir: tilde expanded and trailing slash removed" do

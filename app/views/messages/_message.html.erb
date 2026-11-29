@@ -1,5 +1,5 @@
 <%= tag.div id: dom_id(message),
-            class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?)],
+            class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?), ("queued" if message.queued?)],
             data: (message.pending? ? { controller: "pending" } : {}) do %>
   <div class="role"><%= message.role == "user" ? "Ty" : message.conversation.provider_key %></div>
   <% if message.content.present? %>
@@ -31,7 +31,11 @@
   <% if message.pending? %>
     <div class="typing"><span></span><span></span><span></span></div>
   <% end %>
+  <% if message.queued? %>
+    <div class="hint queued-hint">czeka — trafi do modelu, gdy skończy bieżącą odpowiedź</div>
+  <% end %>
   <% if message.error? && message.role == "assistant" %>
-    <div class="hint"><%= link_to "Zacznij nową rozmowę w tym projekcie", new_conversation_path(project_id: message.conversation.project_id) %></div>
+    <div class="hint"><%= button_to "Zacznij nową rozmowę w tym projekcie", conversations_path,
+                            params: { conversation: { project_id: message.conversation.project_id } }, class: "link-button" %></div>
   <% end %>
 <% end %>

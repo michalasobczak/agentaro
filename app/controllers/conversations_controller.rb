@@ -14,14 +14,24 @@ class ConversationsController < ApplicationController
                                      provider_key: @providers.first&.key)
   end
 
+  # Bez formularza: "+" przy projekcie przekazuje tylko project_id, gorny przycisk nic
+  # (wtedy projekt bieżącej / ostatnio aktywnej rozmowy). Model = pierwszy wlaczony CLI.
   def create
-    @conversation = Conversation.new(conversation_params.merge(mode: "single"))
+    attrs = conversation_params.to_h
+    attrs["project_id"] = default_project_id if attrs["project_id"].blank?
+    attrs["provider_key"] = @providers.first&.key if attrs["provider_key"].blank?
+    if attrs["project_id"].blank?
+      redirect_to(Group.exists? ? new_project_path : new_group_path,
+                  notice: "Najpierw utwórz grupę i projekt.") and return
+    end
+
+    @conversation = Conversation.new(attrs.merge("mode" => "single"))
     first_message = params[:first_message].to_s.strip
 
     if @conversation.save
       if first_message.present?
         _user, assistant = ConversationTurn.start(@conversation, first_message)
-        ConversationTurnJob.set(wait: MessagesController::JOB_DELAY).perform_later(assistant.id)
+        ConversationTurnJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(assistant.id)
       end
       redirect_to @conversation, status: :see_other
     else
@@ -50,6 +60,12 @@ class ConversationsController < ApplicationController
   end
 
   def conversation_params
-    params.require(:conversation).permit(:project_id, :provider_key, :title)
+    params.fetch(:conversation, {}).permit(:project_id, :provider_key, :title)
+  end
+
+  def default_project_id
+    Conversation.find_by(id: params[:from])&.project_id ||
+      Conversation.order(updated_at: :desc).first&.project_id ||
+      Project.order(:id).first&.id
   end
 end

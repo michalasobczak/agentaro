@@ -32,7 +32,7 @@
                 <td><%= p.conversations.size %></td>
                 <td class="cell-actions">
                   <div class="actions-inline">
-                    <%= link_to "Nowa rozmowa", new_conversation_path(project_id: p.id) %>
+                    <%= button_to "Nowa rozmowa", conversations_path, params: { conversation: { project_id: p.id } }, class: "link-button" %>
                     <%= link_to "Edytuj", edit_project_path(p) %>
                     <%= button_to "Usuń", project_path(p), method: :delete, class: "link-danger",
                           form: { data: { turbo_confirm: "Usunąć projekt „#{p.name}” razem z #{p.conversations.size} rozmowami?" } } %>

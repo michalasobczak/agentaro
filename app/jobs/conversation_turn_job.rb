@@ -1,4 +1,8 @@
 class ConversationTurnJob < ApplicationJob
+  # Odpowiedz HTTP (dodanie wiadomosci do strony) musi dotrzec do przegladarki przed
+  # pierwszym broadcastem, inaczej szybki blad CLI moglby zginac.
+  START_DELAY = 1.second
+
   queue_as :default
 
   def perform(assistant_id)

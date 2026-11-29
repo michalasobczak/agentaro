@@ -3,7 +3,7 @@ class ProjectsController < ApplicationController
   before_action :load_groups, only: %i[new create edit update]
 
   def new
-    @project = Project.new(group_id: params[:group_id], permission_mode: "acceptEdits")
+    @project = Project.new(group_id: params[:group_id], permission_mode: "bypassPermissions")
   end
 
   def create
