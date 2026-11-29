@@ -13,9 +13,20 @@
       <aside class="sidebar">
         <%= link_to "Agentaro", root_path, class: "brand" %>
         <%= link_to "+ Nowa rozmowa", new_conversation_path, class: "btn btn-block" %>
+        <div class="side-nav">
+          <%= link_to "Grupy i projekty", groups_path, class: ["side-link", ("active" if current_page?(groups_path))] %>
+          <%= link_to "+ Grupa", new_group_path, class: "side-link side-link-add", title: "Nowa grupa" %>
+        </div>
         <nav class="tree">
-          <% Group.includes(projects: :conversations).order(:name).each do |g| %>
-            <div class="tree-group"><%= g.name %></div>
+          <% groups = Group.includes(projects: :conversations).order(:name) %>
+          <% if groups.empty? %>
+            <p class="hint">Brak grup. <%= link_to "Utwórz pierwszą", new_group_path %>.</p>
+          <% end %>
+          <% groups.each do |g| %>
+            <div class="tree-group">
+              <%= link_to g.name, groups_path(anchor: dom_id(g)) %>
+              <%= link_to "+ projekt", new_project_path(group_id: g.id), class: "tree-group-add" %>
+            </div>
             <% g.projects.each do |p| %>
               <div class="tree-project">
                 <span><%= p.name %></span>
@@ -27,7 +38,6 @@
             <% end %>
           <% end %>
         </nav>
-        <div class="sidebar-foot"><%= link_to "Grupy i projekty", groups_path %></div>
       </aside>
       <main class="main" data-controller="autoscroll">
         <% if notice %><div class="flash notice"><%= notice %></div><% end %>

@@ -8,7 +8,7 @@
     <p class="empty">Nie ma jeszcze żadnej grupy.</p>
   <% end %>
   <% @groups.each do |g| %>
-    <section class="card">
+    <section class="card" id="<%= dom_id(g) %>">
       <div class="card-head">
         <h2><%= g.name %></h2>
         <div class="actions-inline">
@@ -30,11 +30,13 @@
                 <td><code><%= p.working_dir %></code></td>
                 <td><code><%= p.permission_mode %></code></td>
                 <td><%= p.conversations.size %></td>
-                <td class="actions-inline">
-                  <%= link_to "Nowa rozmowa", new_conversation_path(project_id: p.id) %>
-                  <%= link_to "Edytuj", edit_project_path(p) %>
-                  <%= button_to "Usuń", project_path(p), method: :delete, class: "link-danger",
-                        form: { data: { turbo_confirm: "Usunąć projekt „#{p.name}” razem z #{p.conversations.size} rozmowami?" } } %>
+                <td class="cell-actions">
+                  <div class="actions-inline">
+                    <%= link_to "Nowa rozmowa", new_conversation_path(project_id: p.id) %>
+                    <%= link_to "Edytuj", edit_project_path(p) %>
+                    <%= button_to "Usuń", project_path(p), method: :delete, class: "link-danger",
+                          form: { data: { turbo_confirm: "Usunąć projekt „#{p.name}” razem z #{p.conversations.size} rozmowami?" } } %>
+                  </div>
                 </td>
               </tr>
             <% end %>
