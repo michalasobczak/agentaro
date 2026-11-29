@@ -3,12 +3,18 @@ require "json"
 require "timeout"
 
 module Cli
-  # Adapter referencyjny: Claude Code (`claude -p ... --output-format stream-json`).
+  # Adapter referencyjny: Claude Code (`claude -p --output-format stream-json`).
+  # Format zdarzen potwierdzony na prawdziwym CLI (test/fixtures/files/claude_*.jsonl).
   class ClaudeCode < Base
-    def stream(prompt:, cwd:, &block)
-      argv = [command, "-p", prompt, "--output-format", "stream-json", "--verbose"]
+    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil, &block)
+      @last_error = nil
+      argv = build_argv(session_id:, resume:, permission_mode:, system_prompt:)
 
       Open3.popen3(*argv, chdir: cwd) do |stdin, stdout, stderr, wait|
+        # CLI zawsze pisze UTF-8; nie polegamy na locale procesu serwera.
+        stdout.set_encoding(Encoding::UTF_8)
+        stderr.set_encoding(Encoding::UTF_8)
+        stdin.write(prompt.to_s.encode(Encoding::UTF_8))
         stdin.close
         err_reader = Thread.new { stderr.read }
         pid = wait.pid
@@ -25,7 +31,7 @@ module Cli
         status = wait.value
         err = err_reader.value.to_s.strip
         if !status.success? || @last_error
-          detail = err.presence || @last_error || "nieznany błąd"
+          detail = @last_error.presence || err.presence || "nieznany błąd"
           raise Error, "exit #{status.exitstatus}: #{detail}"
         end
       end
@@ -33,11 +39,26 @@ module Cli
 
     private
 
+    def build_argv(session_id:, resume:, permission_mode:, system_prompt:)
+      argv = [command, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+      argv += ["--permission-mode", permission_mode] if permission_mode.present?
+      if session_id.present?
+        argv += resume ? ["--resume", session_id] : ["--session-id", session_id]
+      end
+      argv += ["--append-system-prompt", system_prompt] if system_prompt.present?
+      argv
+    end
+
     def parse(line, &block)
       data = JSON.parse(line) rescue nil
       return unless data.is_a?(Hash)
 
       case data["type"]
+      when "stream_event"
+        delta = data.dig("event", "delta")
+        if data.dig("event", "type") == "content_block_delta" && delta&.dig("type") == "text_delta"
+          yield Event.new(type: :text_delta, text: delta["text"])
+        end
       when "assistant"
         Array(data.dig("message", "content")).each do |part|
           case part["type"]
@@ -50,12 +71,16 @@ module Cli
         end
       when "user"
         Array(data.dig("message", "content")).each do |part|
-          next unless part["type"] == "tool_result"
+          next unless part.is_a?(Hash) && part["type"] == "tool_result"
           yield Event.new(type: :tool_result, call_id: part["tool_use_id"],
                           text: stringify(part["content"]),
                           status: part["is_error"] ? "error" : "ok")
         end
       when "result"
+        Array(data["permission_denials"]).each do |denial|
+          yield Event.new(type: :tool_denied, call_id: denial["tool_use_id"], name: denial["tool_name"],
+                          arguments: denial["tool_input"], status: "denied")
+        end
         failed = data["is_error"] || data["subtype"] != "success"
         @last_error = data["result"].to_s if failed
         yield Event.new(type: :done, text: data["result"], status: failed ? "error" : "ok")

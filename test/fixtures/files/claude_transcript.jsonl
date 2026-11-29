@@ -1,6 +1,0 @@
-{"type":"system","subtype":"init","session_id":"s1"}
-{"type":"assistant","message":{"content":[{"type":"text","text":"Sprawdze plik."}]}}
-{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"README.md"}}]}}
-{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":[{"type":"text","text":"# Hello"}],"is_error":false}]}}
-{"type":"assistant","message":{"content":[{"type":"text","text":"Plik ma tytul Hello."}]}}
-{"type":"result","subtype":"success","is_error":false,"result":"Plik ma tytul Hello."}

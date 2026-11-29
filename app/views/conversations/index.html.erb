@@ -1,12 +1,22 @@
-<% content_for(:title) { "Rozmowy" } %>
-<h1>Rozmowy</h1>
-<% if @conversations.empty? %>
-  <p class="empty">Brak rozmów. <%= link_to "Zacznij nową", new_conversation_path %>.</p>
-<% else %>
-  <ul style="padding-left:18px">
-    <% @conversations.each do |c| %>
-      <li style="margin:6px 0"><%= link_to (c.title.presence || "Rozmowa ##{c.id}"), c %>
-        <span class="meta">· <%= c.project.name %> · <%= c.provider_key %></span></li>
+<% content_for(:title) { "Agentaro" } %>
+<div class="page">
+  <% if Project.none? %>
+    <h1>Witaj w Agentaro</h1>
+    <p class="meta">Zacznij od grupy i projektu. Projekt to katalog roboczy, w którym CLI będzie pracować.</p>
+    <p><%= link_to "Utwórz pierwszą grupę", new_group_path, class: "btn" %></p>
+  <% else %>
+    <h1>Ostatnie rozmowy</h1>
+    <% if @conversations.empty? %>
+      <p class="empty">Brak rozmów. <%= link_to "Zacznij nową", new_conversation_path %>.</p>
+    <% else %>
+      <ul class="list">
+        <% @conversations.each do |c| %>
+          <li>
+            <%= link_to c.display_title, c %>
+            <span class="meta"><%= c.project.group.name %> / <%= c.project.name %> · <%= c.provider_key %> · <%= l(c.created_at, format: :short) %></span>
+          </li>
+        <% end %>
+      </ul>
     <% end %>
-  </ul>
-<% end %>
+  <% end %>
+</div>

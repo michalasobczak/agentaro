@@ -2,14 +2,28 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 
+module FakeCli
+  FAKE = Rails.root.join("test/fixtures/files/fake_claude").to_s
+
+  def fake_provider!
+    CliProvider.create!(key: "claude_code", name: "Claude Code", command: FAKE, enabled: true)
+  end
+
+  def with_fake_env(vars)
+    vars.each { |k, v| ENV[k.to_s] = v.to_s }
+    yield
+  ensure
+    vars.each_key { |k| ENV.delete(k.to_s) }
+  end
+end
+
 module ActiveSupport
   class TestCase
-    # Run tests in parallel with specified workers
-    parallelize(workers: :number_of_processors)
-
-    # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
-    fixtures :all
-
-    # Add more helper methods to be used by all tests here...
+    parallelize(workers: 1)
+    include FakeCli
   end
+end
+
+class ActionDispatch::IntegrationTest
+  include FakeCli
 end

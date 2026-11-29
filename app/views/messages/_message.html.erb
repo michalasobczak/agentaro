@@ -1,0 +1,33 @@
+<%= tag.div id: dom_id(message),
+            class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?)],
+            data: (message.pending? ? { controller: "pending" } : {}) do %>
+  <div class="role"><%= message.role == "user" ? "Ty" : message.conversation.provider_key %></div>
+  <% if message.content.present? %>
+    <div class="content"><%= message.content %></div>
+  <% end %>
+  <% message.tool_calls.each do |tc| %>
+    <details class="tool">
+      <summary>
+        <strong><%= tc.name %></strong>
+        <span class="pill <%= tc.status %>"><%= { "requested" => "w toku", "ok" => "ok", "error" => "błąd", "denied" => "odrzucone" }[tc.status] || tc.status %></span>
+        <% if tc.status == "denied" %><span class="hint">zablokowane przez tryb uprawnień projektu</span><% end %>
+      </summary>
+      <div class="body">
+        <% if tc.arguments.present? %>
+          <div class="label">Argumenty</div>
+          <pre><%= tc.arguments.is_a?(Hash) ? JSON.pretty_generate(tc.arguments) : tc.arguments.to_s %></pre>
+        <% end %>
+        <% if tc.result.present? %>
+          <div class="label">Wynik</div>
+          <pre><%= tc.result %></pre>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+  <% if message.pending? %>
+    <div class="typing"><span></span><span></span><span></span></div>
+  <% end %>
+  <% if message.error? && message.role == "assistant" %>
+    <div class="hint"><%= link_to "Zacznij nową rozmowę w tym projekcie", new_conversation_path(project_id: message.conversation.project_id) %></div>
+  <% end %>
+<% end %>

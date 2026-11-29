@@ -1,0 +1,22 @@
+<%= form_with model: project, class: "form" do |f| %>
+  <%= render "shared/errors", record: project %>
+  <div><%= f.label :name, "Nazwa projektu" %><%= f.text_field :name, autofocus: true %></div>
+  <div><%= f.label :group_id, "Grupa" %><%= f.collection_select :group_id, @groups, :id, :name %></div>
+  <div>
+    <%= f.label :working_dir, "Katalog roboczy" %>
+    <%= f.text_field :working_dir, placeholder: "/Users/…/moj-projekt" %>
+    <p class="hint">Pełna ścieżka do istniejącego katalogu. W nim CLI czyta i edytuje pliki.</p>
+  </div>
+  <div>
+    <%= f.label :permission_mode, "Tryb uprawnień narzędzi" %>
+    <%= f.select :permission_mode, Project::PERMISSION_MODES %>
+    <p class="hint">Domyślnie <code>acceptEdits</code>. Narzędzia, których tryb nie dopuszcza, są odrzucane i widoczne w rozmowie jako „odrzucone”.</p>
+    <p class="hint warn"><code>bypassPermissions</code>: CLI wykona każde narzędzie bez pytania, łącznie z dowolnymi komendami powłoki w tym katalogu.</p>
+  </div>
+  <div>
+    <%= f.label :shared_instructions, "Wspólne instrukcje projektu" %>
+    <%= f.text_area :shared_instructions, rows: 5, placeholder: "Np. odpowiadaj po polsku, trzymaj się konwencji z README…" %>
+    <p class="hint">Dołączane do promptu systemowego CLI w każdej rozmowie tego projektu.</p>
+  </div>
+  <div class="actions"><%= f.submit "Zapisz" %> <%= link_to "Anuluj", groups_path %></div>
+<% end %>

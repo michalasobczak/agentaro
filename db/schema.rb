@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_140000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -28,6 +28,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "provider_key"
+    t.string "cli_session_id"
     t.index ["project_id"], name: "index_conversations_on_project_id"
   end
 
@@ -58,6 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.json "allowed_providers"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "permission_mode", default: "acceptEdits", null: false
     t.index ["group_id"], name: "index_projects_on_group_id"
   end
 

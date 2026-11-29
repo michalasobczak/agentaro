@@ -4,21 +4,32 @@
     <title><%= content_for(:title) || "Agentaro" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
+    <%= action_cable_meta_tag %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
   <body>
     <div class="app">
       <aside class="sidebar">
-        <div class="brand">Agentaro</div>
-        <%= link_to "+ Nowa rozmowa", new_conversation_path, class: "btn-new" %>
-        <nav>
-          <% Conversation.includes(:project).order(created_at: :desc).limit(50).each do |c| %>
-            <%= link_to (c.title.presence || "Rozmowa ##{c.id}"), c, class: ("active" if current_page?(c)) %>
+        <%= link_to "Agentaro", root_path, class: "brand" %>
+        <%= link_to "+ Nowa rozmowa", new_conversation_path, class: "btn btn-block" %>
+        <nav class="tree">
+          <% Group.includes(projects: :conversations).order(:name).each do |g| %>
+            <div class="tree-group"><%= g.name %></div>
+            <% g.projects.each do |p| %>
+              <div class="tree-project">
+                <span><%= p.name %></span>
+                <%= link_to "+", new_conversation_path(project_id: p.id), class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
+              </div>
+              <% p.conversations.sort_by(&:created_at).reverse.first(8).each do |c| %>
+                <%= link_to c.display_title, conversation_path(c), class: ["tree-conv", ("active" if current_page?(conversation_path(c)))] %>
+              <% end %>
+            <% end %>
           <% end %>
         </nav>
+        <div class="sidebar-foot"><%= link_to "Grupy i projekty", groups_path %></div>
       </aside>
-      <main class="main">
+      <main class="main" data-controller="autoscroll">
         <% if notice %><div class="flash notice"><%= notice %></div><% end %>
         <% if alert %><div class="flash alert"><%= alert %></div><% end %>
         <%= yield %>

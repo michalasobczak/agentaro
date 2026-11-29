@@ -1,0 +1,5 @@
+<%= form_with model: group, class: "form" do |f| %>
+  <%= render "shared/errors", record: group %>
+  <div><%= f.label :name, "Nazwa grupy" %><%= f.text_field :name, autofocus: true %></div>
+  <div class="actions"><%= f.submit "Zapisz" %> <%= link_to "Anuluj", groups_path %></div>
+<% end %>

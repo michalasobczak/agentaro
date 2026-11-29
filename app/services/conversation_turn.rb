@@ -1,59 +1,140 @@
-# Jedna tura w trybie jednego modelu: zapisuje wiadomosc uzytkownika,
-# uruchamia adapter CLI i zapisuje odpowiedz asystenta oraz wywolania narzedzi.
+# Tura w trybie jednego modelu (SPEC 002).
+#
+#   ConversationTurn.start(conversation, text)  - synchronicznie: zapisuje wiadomosc
+#                                                 uzytkownika i pusty komunikat asystenta (pending)
+#   ConversationTurn.new(assistant).run         - w jobie: uruchamia CLI, zapisuje wynik
+#                                                 i na biezaco wysyla zmiany do UI (Turbo Streams)
 class ConversationTurn
-  def initialize(conversation, content)
-    @conversation = conversation
-    @content = content.to_s.strip
+  class Invalid < StandardError; end
+  class Busy < StandardError; end
+
+  BROADCAST_INTERVAL = 0.1 # s, ogranicza czestotliwosc broadcastow fragmentow tekstu
+
+  def self.start(conversation, content)
+    content = content.to_s.strip
+    raise Invalid, "Pusta wiadomość" if content.empty?
+
+    conversation.with_lock do
+      raise Busy, "Model jeszcze odpowiada w tej rozmowie" if conversation.busy?
+      user = conversation.messages.create!(role: "user", content: content)
+      assistant = conversation.messages.create!(role: "assistant", content: "", status: "pending")
+      [user, assistant]
+    end
   end
 
-  def call
-    raise ArgumentError, "pusta wiadomosc" if @content.empty?
+  # Synchronicznie start + run (konsola, testy).
+  def self.call(conversation, content, broadcaster: Turbo::StreamsChannel)
+    _user, assistant = start(conversation, content)
+    new(assistant, broadcaster: broadcaster).run
+  end
 
-    provider = @conversation.provider
-    prompt = build_prompt
-    @conversation.messages.create!(role: "user", content: @content)
-    assistant = @conversation.messages.create!(role: "assistant", content: "", status: "ok")
+  def initialize(assistant, broadcaster: Turbo::StreamsChannel)
+    @assistant = assistant
+    @broadcaster = broadcaster
+    @conversation = assistant.conversation
+    @committed = +""
+    @live = +""
+    @got_output = false
+    @last_broadcast_at = 0.0
+  end
 
-    adapter = Cli::Registry.build(provider)
-    adapter.stream(prompt: prompt, cwd: @conversation.project.working_dir) do |event|
-      handle(assistant, event)
-    end
-    assistant.update!(content: "(brak odpowiedzi)") if assistant.content.blank? && assistant.status == "ok"
-    assistant
+  def run
+    project = @conversation.project
+    session_id = @conversation.cli_session_id
+    resume = session_id.present?
+    session_id ||= SecureRandom.uuid
+
+    adapter = Cli::Registry.build(@conversation.provider)
+    adapter.stream(prompt: prompt, cwd: project.working_dir,
+                   session_id: session_id, resume: resume,
+                   permission_mode: project.permission_mode,
+                   system_prompt: project.shared_instructions) { |event| handle(event) }
+
+    @assistant.content = @committed.presence || "(brak odpowiedzi)"
+    @assistant.status = "ok"
+    @assistant
   rescue Cli::Base::Error => e
-    assistant ||= @conversation.messages.create!(role: "assistant", content: "")
-    assistant.update!(status: "error", content: "Błąd CLI: #{e.message}")
-    assistant
+    fail_with("Błąd CLI: #{e.message}")
+  rescue StandardError => e
+    Rails.logger.error("[ConversationTurn] #{e.class}: #{e.message}\n#{e.backtrace&.first(10)&.join("\n")}")
+    fail_with("Błąd aplikacji: #{e.class}: #{e.message}")
+  ensure
+    # Sesja CLI istnieje dopiero, gdy CLI faktycznie cos wyprodukowalo.
+    if !resume && @got_output && session_id
+      @conversation.update_column(:cli_session_id, session_id)
+    end
+    @assistant.save!
+    broadcast(force: true)
+    broadcast_composer
   end
 
   private
 
-  # Tryb jednego modelu: CLI dostaje historie rozmowy jako tekst, bo adapter
-  # nie trzyma sesji. (Sesje CLI, np. --resume, to przyszle ulepszenie.)
-  def build_prompt
-    history = @conversation.messages.where(status: "ok").map do |m|
-      next if m.content.blank?
-      label = m.role == "user" ? "Użytkownik" : "Asystent"
-      "#{label}: #{m.content}"
-    end.compact
-    return @content if history.empty?
-
-    "#{history.join("\n\n")}\n\nUżytkownik: #{@content}"
+  def prompt
+    @conversation.messages.where(role: "user").where("id < ?", @assistant.id).last&.content.to_s
   end
 
-  def handle(assistant, event)
+  def fail_with(text)
+    @assistant.content = [@committed.presence, text].compact.join("\n\n")
+    @assistant.status = "error"
+    @assistant
+  end
+
+  def handle(event)
     case event.type
+    when :text_delta
+      @got_output = true
+      @live << event.text.to_s
+      broadcast
     when :text
-      assistant.content = [assistant.content, event.text].reject(&:blank?).join("\n\n")
-      assistant.save!
+      @got_output = true
+      @committed = [@committed.presence, event.text.presence].compact.join("\n\n")
+      @live = +""
+      @assistant.update!(content: @committed)
+      broadcast(force: true)
     when :tool_call
-      assistant.tool_calls.create!(name: event.name, call_id: event.call_id,
-                                   arguments: event.arguments, status: event.status)
+      @got_output = true
+      @assistant.tool_calls.create!(name: event.name, call_id: event.call_id,
+                                    arguments: event.arguments, status: "requested")
+      broadcast(force: true)
     when :tool_result
-      call = assistant.tool_calls.find_by(call_id: event.call_id)
-      call&.update!(result: event.text, status: event.status)
-    when :done
-      assistant.update!(status: "error") if event.status == "error"
+      @assistant.tool_calls.find_by(call_id: event.call_id)&.update!(result: event.text, status: event.status)
+      broadcast(force: true)
+    when :tool_denied
+      call = @assistant.tool_calls.find_by(call_id: event.call_id)
+      if call
+        call.update!(status: "denied")
+      else
+        @assistant.tool_calls.create!(name: event.name.presence || "?", call_id: event.call_id,
+                                      arguments: event.arguments, status: "denied")
+      end
+      broadcast(force: true)
     end
+  end
+
+  def display_text
+    [@committed.presence, @live.presence].compact.join("\n\n")
+  end
+
+  def broadcast(force: false)
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    return if !force && now - @last_broadcast_at < BROADCAST_INTERVAL
+    @last_broadcast_at = now
+
+    @assistant.content = display_text if @assistant.pending?
+    @assistant.tool_calls.reset
+    @broadcaster.broadcast_replace_to(
+      @conversation,
+      target: ActionView::RecordIdentifier.dom_id(@assistant),
+      partial: "messages/message",
+      locals: { message: @assistant }
+    )
+  end
+
+  def broadcast_composer
+    @broadcaster.broadcast_replace_to(
+      @conversation, target: "composer",
+      partial: "conversations/composer", locals: { conversation: @conversation }
+    )
   end
 end

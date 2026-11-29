@@ -1,7 +1,21 @@
 #!/usr/bin/env ruby
-# Fake CLI do testow kontraktowych. Wypisuje zawartosc pliku z ENV["FAKE_TRANSCRIPT"]
-# i konczy sie kodem ENV["FAKE_EXIT"] (domyslnie 0). Stderr: ENV["FAKE_STDERR"].
-path = ENV["FAKE_TRANSCRIPT"]
-puts File.read(path) if path && File.exist?(path)
+# Fake CLI do testow kontraktowych i integracyjnych.
+#   FAKE_TRANSCRIPT  - plik jsonl wypisywany na stdout
+#   FAKE_EXIT        - kod wyjscia (domyslnie 0)
+#   FAKE_STDERR      - tekst na stderr
+#   FAKE_RECORD      - plik, do ktorego zapisywane sa {argv, stdin} jako JSON
+#   FAKE_TAIL_DELAY  - sekundy opoznienia przed ostatnia linia (test streamingu)
+require "json"
+stdin = $stdin.read
+if (rec = ENV["FAKE_RECORD"])
+  File.open(rec, "a") { |f| f.puts JSON.generate("argv" => ARGV, "stdin" => stdin) }
+end
+lines = (path = ENV["FAKE_TRANSCRIPT"]) && File.exist?(path) ? File.readlines(path) : []
+delay = ENV["FAKE_TAIL_DELAY"].to_f
+$stdout.sync = true
+lines.each_with_index do |line, i|
+  sleep delay if delay > 0 && i == lines.size - 1
+  $stdout.print line
+end
 $stderr.puts ENV["FAKE_STDERR"] if ENV["FAKE_STDERR"]
 exit Integer(ENV.fetch("FAKE_EXIT", "0"))

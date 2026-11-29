@@ -1,48 +1,101 @@
 require "test_helper"
 
 class ConversationTurnTest < ActiveSupport::TestCase
-  FAKE = Rails.root.join("test/fixtures/files/fake_claude").to_s
-  TRANSCRIPT = Rails.root.join("test/fixtures/files/claude_transcript.jsonl").to_s
-
   setup do
-    @group = Group.create!(name: "T")
-    @project = Project.create!(group: @group, name: "p", working_dir: Rails.root.to_s)
-    @provider = CliProvider.create!(key: "claude_code", name: "Claude", command: FAKE, enabled: true)
+    fake_provider!
+    group = Group.create!(name: "G")
+    @project = Project.create!(group: group, name: "p", working_dir: Rails.root.to_s,
+                               shared_instructions: "Pisz po polsku")
     @conversation = Conversation.create!(project: @project, mode: "single", provider_key: "claude_code")
+    @tool_turn = file_fixture("claude_tool_turn.jsonl").to_s
+    @denied_turn = file_fixture("claude_denied_turn.jsonl").to_s
+    @record = Tempfile.new("rec")
   end
 
-  def with_transcript(path = TRANSCRIPT, exit_code: "0")
-    ENV["FAKE_TRANSCRIPT"] = path
-    ENV["FAKE_EXIT"] = exit_code
-    yield
-  ensure
-    ENV.delete("FAKE_TRANSCRIPT"); ENV.delete("FAKE_EXIT")
-  end
+  teardown { @record.close! }
 
-  test "stores user message, assistant text and linked tool call" do
-    with_transcript do
-      ConversationTurn.new(@conversation, "Co jest w README?").call
+  def run_turn(text, **env)
+    with_fake_env({ FAKE_TRANSCRIPT: @tool_turn, FAKE_RECORD: @record.path }.merge(env)) do
+      ConversationTurn.call(@conversation, text)
     end
-    assert_equal %w[user assistant], @conversation.messages.map(&:role)
-    assistant = @conversation.messages.last
-    assert_equal "ok", assistant.status
-    assert_includes assistant.content, "Sprawdze plik."
+  end
+
+  def recorded = File.readlines(@record.path).map { |l| JSON.parse(l) }
+
+  test "start creates user message and pending assistant" do
+    user, assistant = ConversationTurn.start(@conversation, "hej")
+    assert_equal "user", user.role
+    assert assistant.pending?
+    assert @conversation.busy?
+  end
+
+  test "run stores final text, tool call with result and session id" do
+    assistant = run_turn("Uruchom date")
+    assert_equal "ok", assistant.reload.status
+    assert_includes assistant.content, "Polecenie `date`"
     call = assistant.tool_calls.sole
-    assert_equal "Read", call.name
+    assert_equal "Bash", call.name
     assert_equal "ok", call.status
-    assert_equal "# Hello", call.result
+    assert call.result.present?
+    assert @conversation.reload.cli_session_id.present?
   end
 
-  test "failing CLI marks assistant message as error" do
-    with_transcript(exit_code: "3") do
-      ConversationTurn.new(@conversation, "hej").call
-    end
-    assistant = @conversation.messages.last
-    assert_equal "error", assistant.status
-    assert_match(/Błąd CLI/, assistant.content)
+  test "first turn starts session, second resumes it and sends only the new message" do
+    run_turn("pierwsza")
+    sid = @conversation.reload.cli_session_id
+    run_turn("druga")
+
+    first, second = recorded
+    assert_equal sid, first["argv"][first["argv"].index("--session-id") + 1]
+    assert_equal sid, second["argv"][second["argv"].index("--resume") + 1]
+    assert_equal "druga", second["stdin"]
+  end
+
+  test "project permission mode and instructions reach the CLI" do
+    @project.update!(permission_mode: "plan")
+    run_turn("x")
+    argv = recorded.first["argv"]
+    assert_equal "plan", argv[argv.index("--permission-mode") + 1]
+    assert_equal "Pisz po polsku", argv[argv.index("--append-system-prompt") + 1]
+  end
+
+  test "denied tool is stored with status denied" do
+    assistant = run_turn("curl", FAKE_TRANSCRIPT: @denied_turn)
+    assert_equal "denied", assistant.tool_calls.sole.status
+  end
+
+  test "CLI failure marks message as error and does not store session" do
+    assistant = run_turn("hej", FAKE_TRANSCRIPT: "", FAKE_EXIT: 3, FAKE_STDERR: "boom")
+    assert_equal "error", assistant.reload.status
+    assert_match(/Błąd CLI: exit 3: boom/, assistant.content)
+    assert_nil @conversation.reload.cli_session_id
+  end
+
+  test "busy conversation rejects a new message" do
+    ConversationTurn.start(@conversation, "pierwsza")
+    assert_raises(ConversationTurn::Busy) { ConversationTurn.start(@conversation, "druga") }
   end
 
   test "empty message is rejected" do
-    assert_raises(ArgumentError) { ConversationTurn.new(@conversation, "  ").call }
+    assert_raises(ConversationTurn::Invalid) { ConversationTurn.start(@conversation, "   ") }
+  end
+
+  # SPEC 002 S1: tekst pojawia sie w UI zanim CLI skonczy proces.
+  test "partial text is broadcast before the CLI process finishes" do
+    seen = []
+    recorder = Object.new
+    recorder.define_singleton_method(:broadcast_replace_to) do |*_args, **kw|
+      msg = kw.dig(:locals, :message)
+      seen << [Process.clock_gettime(Process::CLOCK_MONOTONIC), msg&.content.to_s.dup] if msg
+    end
+
+    with_fake_env(FAKE_TRANSCRIPT: @tool_turn, FAKE_TAIL_DELAY: 1.0) do
+      ConversationTurn.call(@conversation, "x", broadcaster: recorder)
+    end
+    finished_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    first_text_at = seen.find { |_t, content| content.present? }&.first
+    assert first_text_at, "brak broadcastu z tekstem"
+    assert_operator finished_at - first_text_at, :>=, 0.8, "pierwszy tekst przyszedł dopiero po zakończeniu CLI"
   end
 end

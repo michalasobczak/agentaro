@@ -1,31 +1,44 @@
 class ConversationsController < ApplicationController
+  before_action :load_form_data, only: %i[new create]
+
   def index
-    @conversations = Conversation.includes(:project).order(created_at: :desc)
+    @conversations = Conversation.includes(project: :group).order(created_at: :desc).limit(30)
   end
 
   def new
-    @conversation = Conversation.new(mode: "single", provider_key: "claude_code")
-    @projects = Project.order(:name)
-    @providers = CliProvider.enabled.order(:name)
+    if @projects.empty?
+      redirect_to(Group.exists? ? new_project_path : new_group_path,
+                  notice: "Najpierw utwórz grupę i projekt.") and return
+    end
+    @conversation = Conversation.new(project_id: params[:project_id] || @projects.first.id,
+                                     provider_key: @providers.first&.key)
   end
 
   def create
     @conversation = Conversation.new(conversation_params.merge(mode: "single"))
+    first_message = params[:first_message].to_s.strip
+
     if @conversation.save
-      redirect_to @conversation
+      if first_message.present?
+        _user, assistant = ConversationTurn.start(@conversation, first_message)
+        ConversationTurnJob.set(wait: MessagesController::JOB_DELAY).perform_later(assistant.id)
+      end
+      redirect_to @conversation, status: :see_other
     else
-      @projects = Project.order(:name)
-      @providers = CliProvider.enabled.order(:name)
       render :new, status: :unprocessable_entity
     end
   end
 
   def show
-    @conversation = Conversation.includes(messages: :tool_calls).find(params[:id])
-    @providers = CliProvider.enabled.order(:name)
+    @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
   end
 
   private
+
+  def load_form_data
+    @projects = Project.includes(:group).order("groups.name, projects.name").references(:group)
+    @providers = CliProvider.enabled.order(:name)
+  end
 
   def conversation_params
     params.require(:conversation).permit(:project_id, :provider_key, :title)
