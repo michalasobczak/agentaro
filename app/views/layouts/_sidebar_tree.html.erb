@@ -1,9 +1,9 @@
-<%# SPEC 003: grupy i projekty w recznej kolejnosci (przeciaganie), zwijane, z menu "⋯".
-    Grupa/projekt z otwarta rozmowa jest zawsze rozwiniety. %>
+<%# SPEC 003: groups and projects in manual order (drag & drop), collapsible, with a "⋯" menu.
+    The group/project containing the open conversation is always expanded. %>
 <% current_project_id = @conversation&.project_id || (@project.id if @project&.persisted?) %>
 <% groups = Group.active.ordered.includes(projects: :conversations).to_a %>
 <% if groups.empty? %>
-  <p class="hint">Brak grup. <%= link_to "Utwórz pierwszą", new_group_path %>.</p>
+  <p class="hint">No groups yet. <%= link_to "Create the first one", new_group_path %>.</p>
 <% end %>
 <div class="tree-groups" data-controller="sortable"
      data-sortable-url-value="<%= reorder_groups_path %>" data-sortable-handle-value=".tree-group">
@@ -13,7 +13,7 @@
     <section class="tree-group-block <%= "collapsed" unless open %>" data-sortable-id="<%= g.id %>"
              data-controller="collapse" data-collapse-url-value="<%= collapse_group_path(g) %>">
       <div class="tree-group">
-        <button type="button" class="caret" data-action="collapse#toggle" aria-label="Zwiń/rozwiń grupę">▾</button>
+        <button type="button" class="caret" data-action="collapse#toggle" aria-label="Collapse/expand group">▾</button>
         <span class="tree-name"><%= g.name %></span>
         <%= render "groups/menu", group: g %>
       </div>
@@ -26,10 +26,10 @@
           <div class="tree-project-block <%= "collapsed" unless p_open %>" data-sortable-id="<%= p.id %>"
                data-controller="collapse" data-collapse-url-value="<%= collapse_project_path(p) %>">
             <div class="tree-project">
-              <button type="button" class="caret" data-action="collapse#toggle" aria-label="Zwiń/rozwiń projekt">▾</button>
+              <button type="button" class="caret" data-action="collapse#toggle" aria-label="Collapse/expand project">▾</button>
               <%= link_to p.name, project_path(p), class: "tree-name" %>
               <%= button_to "+", conversations_path, params: { conversation: { project_id: p.id } },
-                    class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
+                    class: "tree-add", title: "New conversation in #{p.name}" %>
               <%= render "projects/menu", project: p %>
             </div>
             <div class="tree-children">
@@ -41,13 +41,13 @@
                 </div>
               <% end %>
               <% if conversations.size > 8 %>
-                <%= link_to "pokaż wszystkie (#{conversations.size})", project_path(p), class: "tree-more" %>
+                <%= link_to "show all (#{conversations.size})", project_path(p), class: "tree-more" %>
               <% end %>
             </div>
           </div>
         <% end %>
         <% if projects.empty? %>
-          <div class="tree-empty">pusta — <%= link_to "dodaj projekt", new_project_path(group_id: g.id) %> albo przeciągnij tu</div>
+          <div class="tree-empty">empty — <%= link_to "add a project", new_project_path(group_id: g.id) %> or drag one here</div>
         <% end %>
       </div>
     </section>

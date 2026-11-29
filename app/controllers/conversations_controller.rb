@@ -9,21 +9,21 @@ class ConversationsController < ApplicationController
   def new
     if @projects.empty?
       redirect_to(Group.exists? ? new_project_path : new_group_path,
-                  notice: "Najpierw utwórz grupę i projekt.") and return
+                  notice: "Create a group and a project first.") and return
     end
     @conversation = Conversation.new(project_id: params[:project_id] || @projects.first.id,
                                      provider_key: @providers.first&.key)
   end
 
-  # Bez formularza: "+" przy projekcie przekazuje tylko project_id, gorny przycisk nic
-  # (wtedy projekt bieżącej / ostatnio aktywnej rozmowy). Model = pierwszy wlaczony CLI.
+  # No form: "+" next to a project sends only project_id, the top button sends nothing
+  # (then the project of the current / most recently active conversation). Model = first enabled CLI.
   def create
     attrs = conversation_params.to_h
     attrs["project_id"] = default_project_id if attrs["project_id"].blank?
     attrs["provider_key"] = @providers.first&.key if attrs["provider_key"].blank?
     if attrs["project_id"].blank?
       redirect_to(Group.exists? ? new_project_path : new_group_path,
-                  notice: "Najpierw utwórz grupę i projekt.") and return
+                  notice: "Create a group and a project first.") and return
     end
 
     @conversation = Conversation.new(attrs.merge("mode" => "single"))
@@ -44,7 +44,7 @@ class ConversationsController < ApplicationController
     @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
   end
 
-  # SPEC 003: zmiana nazwy z menu "⋯".
+  # SPEC 003: rename from the "⋯" menu.
   def update
     title = params.dig(:conversation, :title).to_s.squish.truncate(120)
     @conversation.update!(title: title.presence)
@@ -54,21 +54,21 @@ class ConversationsController < ApplicationController
   def archive
     return redirect_back_safely(alert: busy_message) if @conversation.busy?
     @conversation.archive!
-    redirect_back_safely(notice: "Zarchiwizowano rozmowę „#{@conversation.display_title}”.")
+    redirect_back_safely(notice: "Archived conversation \"#{@conversation.display_title}\".")
   end
 
   def unarchive
     @conversation.unarchive!
-    redirect_back_safely(notice: "Przywrócono rozmowę „#{@conversation.display_title}”.")
+    redirect_back_safely(notice: "Restored conversation \"#{@conversation.display_title}\".")
   end
 
   def destroy
     return redirect_back_safely(alert: busy_message) if @conversation.busy?
     @conversation.destroy
-    redirect_back_safely(notice: "Usunięto rozmowę „#{@conversation.display_title}”.")
+    redirect_back_safely(notice: "Deleted conversation \"#{@conversation.display_title}\".")
   end
 
-  # SPEC 004: przerwanie trwajacej odpowiedzi. Bez trwajacej odpowiedzi nic nie robi.
+  # SPEC 004: stop the running answer. Does nothing when there is no running answer.
   def stop
     conversation = Conversation.find(params[:id])
     if (assistant = conversation.messages.pending.last)
@@ -81,7 +81,7 @@ class ConversationsController < ApplicationController
 
   def set_conversation = @conversation = Conversation.find(params[:id])
 
-  def busy_message = "Model jeszcze odpowiada w tej rozmowie — poczekaj albo przerwij odpowiedź (Stop)."
+  def busy_message = "The model is still answering in this conversation — wait or stop the answer (Stop)."
 
   def load_form_data
     @projects = Project.active.joins(:group).merge(Group.active).includes(:group)

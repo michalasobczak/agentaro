@@ -1,10 +1,10 @@
 #!/usr/bin/env ruby
-# Fake CLI do testow kontraktowych i integracyjnych.
-#   FAKE_TRANSCRIPT  - plik jsonl wypisywany na stdout
-#   FAKE_EXIT        - kod wyjscia (domyslnie 0)
-#   FAKE_STDERR      - tekst na stderr
-#   FAKE_RECORD      - plik, do ktorego zapisywane sa {argv, stdin} jako JSON
-#   FAKE_TAIL_DELAY  - sekundy opoznienia przed ostatnia linia (test streamingu)
+# Fake CLI for contract and integration tests.
+#   FAKE_TRANSCRIPT  - jsonl file printed to stdout
+#   FAKE_EXIT        - exit code (default 0)
+#   FAKE_STDERR      - text written to stderr
+#   FAKE_RECORD      - file where {argv, stdin} is appended as JSON
+#   FAKE_TAIL_DELAY  - seconds of delay before the last line (streaming test)
 require "json"
 stdin = $stdin.read
 if (rec = ENV["FAKE_RECORD"])

@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 
-// Siatka bezpieczenstwa: kazdy broadcast podmienia element (nowy connect = nowy licznik).
-// Jesli przez 20 s nic nie przyszlo, przeladuj strone - stan z bazy jest zrodlem prawdy.
+// Safety net: every broadcast replaces the element (new connect = new timer).
+// If nothing arrives for 20 s, reload the page - the database state is the source of truth.
 export default class extends Controller {
   connect() {
     this.timer = setTimeout(() => Turbo.visit(window.location.href, { action: "replace" }), 20000)

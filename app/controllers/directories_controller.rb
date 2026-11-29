@@ -1,4 +1,4 @@
-# SPEC 004 G6. Lista katalogow dysku - tylko dla zadan z maszyny lokalnej.
+# SPEC 004 G6. Directory listing - local requests only.
 class DirectoriesController < ApplicationController
   before_action { head :forbidden unless request.local? }
 

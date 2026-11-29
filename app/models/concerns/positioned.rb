@@ -1,4 +1,4 @@
-# SPEC 003: reczna kolejnosc. Nowy element trafia na koniec swojej listy.
+# SPEC 003: manual ordering. A new item goes to the end of its list.
 module Positioned
   extend ActiveSupport::Concern
 
@@ -9,17 +9,17 @@ module Positioned
   end
 
   class_methods do
-    # Zakres listy, w ktorej liczy sie pozycja (np. projekty w grupie).
+    # The list within which the position counts (e.g. projects within a group).
     def position_scope_for(_record) = all
 
-    # ids w kolejnosci z ekranu -> pozycje 1..N w jednej transakcji.
-    # extra: atrybuty ustawiane wszystkim elementom (np. group_id przy przeniesieniu projektu).
+    # ids in on-screen order -> positions 1..N in one transaction.
+    # extra: attributes set on all items (e.g. group_id when moving a project).
     def reorder!(ids, **extra)
       ids = Array(ids).map(&:to_i)
-      raise InvalidOrder, "pusta lista" if ids.empty?
-      raise InvalidOrder, "powtórzone identyfikatory" if ids.uniq.size != ids.size
+      raise InvalidOrder, "empty list" if ids.empty?
+      raise InvalidOrder, "duplicate ids" if ids.uniq.size != ids.size
       records = where(id: ids).index_by(&:id)
-      raise InvalidOrder, "nieznane identyfikatory" if records.size != ids.size
+      raise InvalidOrder, "unknown ids" if records.size != ids.size
 
       transaction do
         ids.each_with_index { |id, i| records[id].update!(extra.merge(position: i + 1)) }

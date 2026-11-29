@@ -1,6 +1,6 @@
 require "test_helper"
 
-# SPEC 003: kolejnosc i archiwizacja (bramka Unit).
+# SPEC 003: ordering and archiving (Unit gate).
 class OrganizationTest < ActiveSupport::TestCase
   setup do
     @a = Group.create!(name: "A")

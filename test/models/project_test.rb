@@ -17,7 +17,7 @@ class ProjectTest < ActiveSupport::TestCase
   test "working dir: relative path is rejected" do
     project = Project.new(group: @group, name: "P", working_dir: "app")
     refute project.valid?
-    assert_match(/bezwzględną/, project.errors[:working_dir].join)
+    assert_match(/absolute path/, project.errors[:working_dir].join)
   end
 
   test "rejects permission mode unknown to the CLI" do

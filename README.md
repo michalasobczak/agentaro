@@ -1,24 +1,135 @@
-# README
+# Agentaro
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A local web UI for frontier AI coding CLIs. Agentaro wraps the CLIs you already have
+installed (Claude Code today; OpenCode and Codex next) behind one interface with
+groups and projects, a Claude-like single-model chat, and — later — a multi-model
+discussion mode with on-demand cross-analysis.
 
-Things you may want to cover:
+It is a plain Rails + SQLite app: no Docker, no external services. Clone, install
+gems, run.
 
-* Ruby version
+## Status
 
-* System dependencies
+| Area | State |
+|---|---|
+| Single-model chat with Claude Code (streaming, tools, sessions, Stop) | done |
+| Groups & projects (collapse, drag & drop order, archive, delete) | done |
+| OpenCode adapter | next |
+| Codex adapter | after OpenCode |
+| Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
+| Discussion mode (several CLIs in one natural thread) + cross-analysis | specified in SPEC 001, not built |
 
-* Configuration
+## Requirements
 
-* Database creation
+- macOS or Linux, Ruby 3.4, SQLite 3
+- At least one supported CLI on `PATH` and logged in. For Claude Code:
 
-* Database initialization
+  ```bash
+  claude auth status
+  ```
 
-* How to run the test suite
+  must report `"loggedIn": true`. If it does not, run `claude` once in a terminal and use `/login`.
+  Note: the Claude desktop app has its own sign-in; it does not log in the standalone CLI.
 
-* Services (job queues, cache servers, search engines, etc.)
+## Getting started
 
-* Deployment instructions
+```bash
+bundle install
+bin/rails db:prepare db:seed
+bin/rails server
+```
 
-* ...
+Open http://localhost:3000, create a group and a project (a project is a working
+directory the CLI operates in), then click "+" next to the project to start a conversation.
+
+Run the tests:
+
+```bash
+bin/rails test
+```
+
+## Using it
+
+- **New conversation** — "+" next to a project in the sidebar (one click, no form). The top
+  "+ New conversation" button uses the project of the conversation you have open.
+  A conversation is titled after its first message; rename it from the "⋯" menu.
+- **Chat** — Enter sends, Shift+Enter adds a new line. Answers stream live and are rendered
+  as Markdown. Tool calls appear as collapsible blocks with their arguments and results.
+- **Typing while the model answers** — always allowed. Your message appears immediately,
+  marked "waiting", and is delivered to the model as the next turn. Several waiting messages
+  are delivered together.
+- **Stop** — the Stop button or Esc interrupts the running answer. The text so far is kept
+  with "⏹ Stopped." and the conversation can continue in the same CLI session.
+- **Organizing** — collapse groups and projects, drag them to reorder (or move a project to
+  another group), archive anything to hide it without deleting, restore it from the Archive,
+  or delete it permanently. Files on disk are never touched.
+- **Working directory** — the project form suggests directories as you type; Tab completes,
+  `~` is your home directory.
+
+### Permissions
+
+New projects use the Claude Code permission mode `bypassPermissions`: the CLI runs **any**
+tool without asking — file edits, WebFetch, arbitrary shell commands — in and outside the
+project directory. This is an explicit decision for a single-user local tool (SPEC 005).
+You can choose a narrower mode per project (e.g. `acceptEdits`); tools that mode does not
+allow are shown in the conversation as "denied".
+
+### Memory across conversations
+
+Each conversation is its own CLI session; conversations do not share chat history. Claude
+Code itself, however, loads per-directory memory on every start (your `CLAUDE.md`, its
+`~/.claude/projects/<dir>/memory/`, and any SessionStart hooks such as plugins). All
+conversations in a project therefore see the same long-term notes. This is Claude Code
+configuration, not something Agentaro adds.
+
+## Architecture
+
+```
+Browser ──HTTP──▶ Rails controllers ──▶ ConversationTurn.start   (stores the message)
+   ▲                                         │
+   │ Turbo Streams (Action Cable)            ▼ ConversationTurnJob (in-process :async queue)
+   └──────── broadcasts ◀── ConversationTurn#run ──▶ Cli::Registry ──▶ Cli::ClaudeCode
+                                                                         │ spawns
+                                                                         ▼
+                                                   claude -p --output-format stream-json …
+```
+
+- **Adapters** (`app/adapters/cli/`) — one class per CLI behind a shared contract
+  (`Cli::Base#stream`). An adapter spawns the CLI without a shell (argv array, prompt via
+  stdin), parses its native event stream and yields normalized events (`:text_delta`,
+  `:text`, `:tool_call`, `:tool_result`, `:tool_denied`, `:done`). Adapters never touch the
+  database. Adding a CLI means writing an adapter and passing the shared contract tests in
+  `test/adapters/cli_contract.rb`.
+- **Turns** (`app/services/conversation_turn.rb`) — `start` stores the user message (or
+  queues it while a turn is running); `run` executes the CLI in a job, persists text and tool
+  calls, broadcasts updates, and then starts a turn for queued messages. The first turn of a
+  conversation starts a CLI session with `--session-id`; later turns use `--resume`.
+- **Stop** — running turns are tracked in an in-process registry (pid per turn); Stop sends
+  SIGINT, then SIGTERM after 3 s. This assumes a single server process.
+- **Data** — SQLite. Groups → projects → conversations → messages → tool calls. Groups and
+  projects carry `position`, `collapsed` and `archived_at`; conversations carry
+  `archived_at` and `cli_session_id`.
+- **Frontend** — server-rendered ERB, Turbo + Stimulus via importmap; SortableJS is vendored
+  in `vendor/javascript` so the app works offline.
+
+Critical path for a turn: message POST → `ConversationTurn.start` → job → adapter spawns
+the CLI → events → broadcasts → final save → next queued turn.
+
+## How work is done here
+
+Work follows the [Rondo](https://workwithrondo.com) process: every change starts as a
+specification in `specs/`, agreed with the owner before implementation. Each spec has a
+fixed structure (TL;DR, Abstract, Objective, Artefact Inventory, Functional Domain Changes,
+Critical Path, Control Gates, Expected Outcome, Additional Information).
+
+- `specs/` — what we intend to build ("I would like")
+- `CHANGELOG.md` — what was actually built
+- tests — the proof
+
+| Spec | Topic | Status |
+|---|---|---|
+| [001](specs/001-multi-cli-ui.md) | Multi-CLI UI: scope, architecture, discussion mode | closed |
+| [002](specs/002-usable-single-model.md) | Usable single-model mode | closed |
+| [003](specs/003-organize-groups-projects.md) | Organizing groups, projects and conversations | closed |
+| [004](specs/004-markdown-and-stop.md) | Markdown, Stop, path completion | closed |
+| [005](specs/005-conversation-flow.md) | One-click conversations, typing while answering, full permissions | closed |

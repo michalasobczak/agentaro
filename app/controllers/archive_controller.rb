@@ -1,4 +1,4 @@
-# SPEC 003 G5: zarchiwizowane grupy, projekty i rozmowy z akcjami przywroc / usun.
+# SPEC 003 G5: archived groups, projects and conversations with restore / delete actions.
 class ArchiveController < ApplicationController
   def index
     @groups = Group.archived.order(archived_at: :desc).includes(projects: :conversations)

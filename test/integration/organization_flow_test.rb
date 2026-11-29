@@ -1,13 +1,13 @@
 require "test_helper"
 
-# SPEC 003: bramka Integration (request).
+# SPEC 003: Integration gate (request).
 class OrganizationFlowTest < ActionDispatch::IntegrationTest
   setup do
     fake_provider!
-    @group = Group.create!(name: "Klienci")
-    @other = Group.create!(name: "Wewnętrzne")
-    @project = Project.create!(group: @group, name: "Sklep", working_dir: Rails.root.to_s)
-    @conversation = Conversation.create!(project: @project, mode: "single", provider_key: "claude_code", title: "Rozmowa o koszyku")
+    @group = Group.create!(name: "Clients")
+    @other = Group.create!(name: "Internal")
+    @project = Project.create!(group: @group, name: "Shop", working_dir: Rails.root.to_s)
+    @conversation = Conversation.create!(project: @project, mode: "single", provider_key: "claude_code", title: "Cart conversation")
   end
 
   def sidebar_text
@@ -17,21 +17,21 @@ class OrganizationFlowTest < ActionDispatch::IntegrationTest
 
   test "archiving hides from sidebar and shows in Archive; unarchive brings it back" do
     patch archive_conversation_path(@conversation)
-    refute_includes sidebar_text, "Rozmowa o koszyku"
+    refute_includes sidebar_text, "Cart conversation"
     get archive_path
-    assert_select "td", text: /Rozmowa o koszyku/
+    assert_select "td", text: /Cart conversation/
 
     patch unarchive_conversation_path(@conversation)
-    assert_includes sidebar_text, "Rozmowa o koszyku"
+    assert_includes sidebar_text, "Cart conversation"
   end
 
   test "archived group disappears with its content and comes back" do
     patch archive_group_path(@group)
-    refute_includes sidebar_text, "Sklep"
+    refute_includes sidebar_text, "Shop"
     get archive_path
-    assert_select "td strong", text: "Klienci"
+    assert_select "td strong", text: "Clients"
     patch unarchive_group_path(@group)
-    assert_includes sidebar_text, "Sklep"
+    assert_includes sidebar_text, "Shop"
   end
 
   test "archived conversation cannot be continued" do
@@ -39,8 +39,8 @@ class OrganizationFlowTest < ActionDispatch::IntegrationTest
     get conversation_path(@conversation)
     assert_select ".archived-banner"
     assert_select "#composer", count: 0
-    post conversation_messages_path(@conversation), params: { content: "hej" }, as: :turbo_stream
-    assert_match(/zarchiwizowana/, response.body)
+    post conversation_messages_path(@conversation), params: { content: "hi" }, as: :turbo_stream
+    assert_match(/archived/, response.body)
     assert_equal 0, @conversation.messages.count
   end
 
@@ -67,7 +67,7 @@ class OrganizationFlowTest < ActionDispatch::IntegrationTest
     assert Project.exists?(@project.id)
     assert Group.exists?(@group.id)
     follow_redirect!
-    assert_select ".flash.alert", /odpowiada/
+    assert_select ".flash.alert", /answering/
   end
 
   test "reorder endpoint saves group order and rejects unknown ids" do
@@ -104,8 +104,8 @@ class OrganizationFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "rename conversation; empty name falls back to automatic" do
-    patch conversation_path(@conversation), params: { conversation: { title: "  Nowa   nazwa " } }
-    assert_equal "Nowa nazwa", @conversation.reload.title
+    patch conversation_path(@conversation), params: { conversation: { title: "  New   name " } }
+    assert_equal "New name", @conversation.reload.title
     patch conversation_path(@conversation), params: { conversation: { title: "" } }
     assert_nil @conversation.reload.title
   end
@@ -115,6 +115,6 @@ class OrganizationFlowTest < ActionDispatch::IntegrationTest
     get project_path(@project)
     assert_select ".list li", 11
     get root_path
-    assert_select ".tree-more", text: /pokaż wszystkie \(11\)/
+    assert_select ".tree-more", text: /show all \(11\)/
   end
 end

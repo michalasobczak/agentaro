@@ -1,10 +1,10 @@
-<% content_for(:title) { "Nowa rozmowa" } %>
+<% content_for(:title) { "New conversation" } %>
 <div class="page">
-  <h1>Nowa rozmowa</h1>
+  <h1>New conversation</h1>
   <%= form_with model: @conversation, class: "form" do |f| %>
     <%= render "shared/errors", record: @conversation %>
     <div>
-      <%= f.label :project_id, "Projekt" %>
+      <%= f.label :project_id, "Project" %>
       <%= f.select :project_id, @projects.map { |p| ["#{p.group.name} / #{p.name}", p.id] } %>
     </div>
     <div>
@@ -12,13 +12,13 @@
       <%= f.select :provider_key, @providers.map { |p| [p.name, p.key] } %>
     </div>
     <div>
-      <%= f.label :title, "Tytuł (opcjonalnie)" %>
+      <%= f.label :title, "Title (optional)" %>
       <%= f.text_field :title %>
     </div>
     <div>
-      <%= label_tag :first_message, "Pierwsza wiadomość (opcjonalnie)" %>
+      <%= label_tag :first_message, "First message (optional)" %>
       <%= text_area_tag :first_message, nil, rows: 4 %>
     </div>
-    <div class="actions"><%= f.submit "Zacznij rozmowę" %></div>
+    <div class="actions"><%= f.submit "Start conversation" %></div>
   <% end %>
 </div>

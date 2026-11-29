@@ -1,26 +1,26 @@
 <%= form_with model: project, class: "form" do |f| %>
   <%= render "shared/errors", record: project %>
-  <div><%= f.label :name, "Nazwa projektu" %><%= f.text_field :name, autofocus: true %></div>
-  <div><%= f.label :group_id, "Grupa" %><%= f.collection_select :group_id, @groups, :id, :name %></div>
+  <div><%= f.label :name, "Project name" %><%= f.text_field :name, autofocus: true %></div>
+  <div><%= f.label :group_id, "Group" %><%= f.collection_select :group_id, @groups, :id, :name %></div>
   <div data-controller="path-complete" data-path-complete-url-value="<%= directories_path %>">
-    <%= f.label :working_dir, "Katalog roboczy" %>
-    <%= f.text_field :working_dir, placeholder: "~/… albo /Users/…/moj-projekt", autocomplete: "off",
+    <%= f.label :working_dir, "Working directory" %>
+    <%= f.text_field :working_dir, placeholder: "~/… or /Users/…/my-project", autocomplete: "off",
           spellcheck: false, list: "working-dir-suggestions",
           data: { path_complete_target: "input",
                   action: "input->path-complete#input focus->path-complete#input keydown->path-complete#keydown" } %>
     <datalist id="working-dir-suggestions" data-path-complete-target="list"></datalist>
-    <p class="hint">Pełna ścieżka do istniejącego katalogu (Tab dopełnia, <code>~</code> = katalog domowy). W nim CLI czyta i edytuje pliki.</p>
+    <p class="hint">Full path to an existing directory (Tab completes, <code>~</code> = home directory). The CLI reads and edits files there.</p>
   </div>
   <div>
-    <%= f.label :permission_mode, "Tryb uprawnień narzędzi" %>
+    <%= f.label :permission_mode, "Tool permission mode" %>
     <%= f.select :permission_mode, Project::PERMISSION_MODES %>
-    <p class="hint warn">Domyślnie <code>bypassPermissions</code> — pełne uprawnienia: CLI wykona każde narzędzie bez pytania (WebFetch, edycje, dowolne komendy powłoki).</p>
-    <p class="hint">Węższe tryby (np. <code>acceptEdits</code>) odrzucają narzędzia spoza listy dozwolonych; widać je w rozmowie jako „odrzucone”.</p>
+    <p class="hint warn">Default is <code>bypassPermissions</code> — full permissions: the CLI runs any tool without asking (WebFetch, edits, any shell command).</p>
+    <p class="hint">Narrower modes (e.g. <code>acceptEdits</code>) deny tools outside the allow list; they show up in the conversation as "denied".</p>
   </div>
   <div>
-    <%= f.label :shared_instructions, "Wspólne instrukcje projektu" %>
-    <%= f.text_area :shared_instructions, rows: 5, placeholder: "Np. odpowiadaj po polsku, trzymaj się konwencji z README…" %>
-    <p class="hint">Dołączane do promptu systemowego CLI w każdej rozmowie tego projektu.</p>
+    <%= f.label :shared_instructions, "Shared project instructions" %>
+    <%= f.text_area :shared_instructions, rows: 5, placeholder: "E.g. answer in English, follow the conventions from the README…" %>
+    <p class="hint">Appended to the CLI system prompt in every conversation of this project.</p>
   </div>
-  <div class="actions"><%= f.submit "Zapisz" %> <%= link_to "Anuluj", groups_path %></div>
+  <div class="actions"><%= f.submit "Save" %> <%= link_to "Cancel", groups_path %></div>
 <% end %>

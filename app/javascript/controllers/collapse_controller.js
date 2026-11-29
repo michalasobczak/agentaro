@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// SPEC 003 G1: zwijanie grupy/projektu; stan zapisywany w bazie w tle.
+// SPEC 003 G1: collapse a group/project; the state is saved to the database in the background.
 export default class extends Controller {
   static values = { url: String }
 

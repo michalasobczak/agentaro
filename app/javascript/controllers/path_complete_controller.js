@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Dopelnianie sciezki katalogu (SPEC 004 G6): lista podpowiedzi w trakcie pisania,
-// Tab dopelnia do najdluzszego wspolnego prefiksu, jak w powloce. "~" = katalog domowy.
+// Directory path completion (SPEC 004 G6): suggestions while typing,
+// Tab completes to the longest common prefix, like a shell. "~" = home directory.
 export default class extends Controller {
   static targets = ["input", "list"]
   static values = { url: String }
@@ -16,8 +16,8 @@ export default class extends Controller {
     this.timer = setTimeout(() => this.fetch(), 120)
   }
 
-  // Decyzja synchroniczna na podstawie podpowiedzi pobranych w trakcie pisania:
-  // gdy nie ma czego dopelnic, Tab dziala normalnie (przejscie do nastepnego pola).
+  // Synchronous decision based on suggestions fetched while typing:
+  // when there is nothing to complete, Tab works normally (moves to the next field).
   keydown(event) {
     if (event.key !== "Tab" || event.shiftKey || !this.inputTarget.value) return
     const typed = this.expandHome(this.inputTarget.value)

@@ -7,7 +7,7 @@ class Conversation < ApplicationRecord
   validates :provider_key, presence: true
   validates :mode, inclusion: { in: %w[single] }
 
-  # Ostatnio aktywne najpierw (updated_at odswiezane przy kazdej wiadomosci).
+  # Most recently active first (updated_at is touched on every message).
   scope :recent, -> { order(updated_at: :desc, id: :desc) }
 
   def provider
@@ -19,6 +19,6 @@ class Conversation < ApplicationRecord
   end
 
   def display_title
-    title.presence || "Rozmowa ##{id}"
+    title.presence || "Conversation ##{id}"
   end
 end

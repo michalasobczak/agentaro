@@ -1,6 +1,6 @@
 class MessagesController < ApplicationController
-  # Wiadomosc zawsze trafia na czat od razu (SPEC 005). Jesli model wlasnie odpowiada,
-  # zostaje w kolejce i trafi do niego w nastepnej turze.
+  # A message always goes to the chat right away (SPEC 005). If the model is answering,
+  # it is queued and delivered to the model in the next turn.
   def create
     @conversation = Conversation.find(params[:conversation_id])
     @user_message, @assistant = ConversationTurn.start(@conversation, params[:content])

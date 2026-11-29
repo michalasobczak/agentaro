@@ -3,8 +3,8 @@ require "json"
 require "timeout"
 
 module Cli
-  # Adapter referencyjny: Claude Code (`claude -p --output-format stream-json`).
-  # Format zdarzen potwierdzony na prawdziwym CLI (test/fixtures/files/claude_*.jsonl).
+  # Reference adapter: Claude Code (`claude -p --output-format stream-json`).
+  # Event format confirmed against the real CLI (test/fixtures/files/claude_*.jsonl).
   class ClaudeCode < Base
     def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil,
                on_spawn: nil, &block)
@@ -12,7 +12,7 @@ module Cli
       argv = build_argv(session_id:, resume:, permission_mode:, system_prompt:)
 
       Open3.popen3(*argv, chdir: cwd) do |stdin, stdout, stderr, wait|
-        # CLI zawsze pisze UTF-8; nie polegamy na locale procesu serwera.
+        # The CLI always writes UTF-8; do not depend on the server process locale.
         stdout.set_encoding(Encoding::UTF_8)
         stderr.set_encoding(Encoding::UTF_8)
         stdin.write(prompt.to_s.encode(Encoding::UTF_8))
@@ -27,13 +27,13 @@ module Cli
           end
         rescue Timeout::Error
           Process.kill("TERM", pid) rescue nil
-          raise Error, "timeout po #{timeout}s"
+          raise Error, "timed out after #{timeout}s"
         end
 
         status = wait.value
         err = err_reader.value.to_s.strip
         if !status.success? || @last_error
-          detail = @last_error.presence || err.presence || "nieznany błąd"
+          detail = @last_error.presence || err.presence || "unknown error"
           raise Error, "exit #{status.exitstatus}: #{detail}"
         end
       end

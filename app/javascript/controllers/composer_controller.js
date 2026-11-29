@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Enter wysyla, Shift+Enter nowa linia, podczas kompozycji IME Enter nie wysyla (SPEC 002 G2).
-// Esc przerywa trwajaca odpowiedz (SPEC 004 G4). Pisac i wysylac mozna zawsze (SPEC 005).
+// Enter sends, Shift+Enter adds a new line, Enter does not send during IME composition (SPEC 002 G2).
+// Esc stops the running answer (SPEC 004 G4). Typing and sending are always possible (SPEC 005).
 export default class extends Controller {
   static targets = ["input", "stop"]
 
@@ -23,7 +23,7 @@ export default class extends Controller {
     this.stopTarget.disabled = true
   }
 
-  // Po wyslaniu wiadomosci czyscimy pole; Stop nie rusza tego, co jest napisane.
+  // Clear the field after sending a message; Stop leaves typed text alone.
   submitted(event) {
     const submitter = event.detail.formSubmission?.submitter
     if (!event.detail.success || submitter?.classList.contains("stop")) return

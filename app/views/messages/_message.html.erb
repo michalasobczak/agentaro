@@ -1,7 +1,7 @@
 <%= tag.div id: dom_id(message),
             class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?), ("queued" if message.queued?)],
             data: (message.pending? ? { controller: "pending" } : {}) do %>
-  <div class="role"><%= message.role == "user" ? "Ty" : message.conversation.provider_key %></div>
+  <div class="role"><%= message.role == "user" ? "You" : message.conversation.provider_key %></div>
   <% if message.content.present? %>
     <% if message.role == "assistant" %>
       <div class="content markdown"><%= markdown(message.content) %></div>
@@ -13,16 +13,16 @@
     <details class="tool">
       <summary>
         <strong><%= tc.name %></strong>
-        <span class="pill <%= tc.status %>"><%= { "requested" => "w toku", "ok" => "ok", "error" => "błąd", "denied" => "odrzucone" }[tc.status] || tc.status %></span>
-        <% if tc.status == "denied" %><span class="hint">zablokowane przez tryb uprawnień projektu</span><% end %>
+        <span class="pill <%= tc.status %>"><%= { "requested" => "running", "ok" => "ok", "error" => "error", "denied" => "denied" }[tc.status] || tc.status %></span>
+        <% if tc.status == "denied" %><span class="hint">blocked by the project's permission mode</span><% end %>
       </summary>
       <div class="body">
         <% if tc.arguments.present? %>
-          <div class="label">Argumenty</div>
+          <div class="label">Arguments</div>
           <pre><%= tc.arguments.is_a?(Hash) ? JSON.pretty_generate(tc.arguments) : tc.arguments.to_s %></pre>
         <% end %>
         <% if tc.result.present? %>
-          <div class="label">Wynik</div>
+          <div class="label">Result</div>
           <pre><%= tc.result %></pre>
         <% end %>
       </div>
@@ -32,10 +32,10 @@
     <div class="typing"><span></span><span></span><span></span></div>
   <% end %>
   <% if message.queued? %>
-    <div class="hint queued-hint">czeka — trafi do modelu, gdy skończy bieżącą odpowiedź</div>
+    <div class="hint queued-hint">waiting — will be sent to the model when it finishes the current answer</div>
   <% end %>
   <% if message.error? && message.role == "assistant" %>
-    <div class="hint"><%= button_to "Zacznij nową rozmowę w tym projekcie", conversations_path,
+    <div class="hint"><%= button_to "Start a new conversation in this project", conversations_path,
                             params: { conversation: { project_id: message.conversation.project_id } }, class: "link-button" %></div>
   <% end %>
 <% end %>

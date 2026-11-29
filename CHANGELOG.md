@@ -1,0 +1,49 @@
+# Changelog
+
+What was actually built. Intent and scope live in `specs/`.
+
+## 2026-11-29
+
+### Added
+- **Project language** — UI, specifications, README, changelog, code comments and tests are in
+  English. Test fixtures recorded from the real Claude CLI keep the model's original output.
+- **Organizing (SPEC 003)** — collapsible groups and projects (state stored in the database;
+  the group/project of the open conversation is always expanded); drag & drop ordering of
+  groups and projects, including moving a project to another group (SortableJS, vendored);
+  archive and restore for groups, projects and conversations with an Archive page; permanent
+  delete at every level with a confirmation listing what will be deleted; "⋯" menus in the
+  sidebar; renaming conversations; a project page listing all its conversations (the sidebar
+  shows the 8 most recent).
+- **Conversation flow (SPEC 005)** — "+" creates a conversation in one click; the title comes
+  from the first message and updates the header and sidebar live; messages sent while the model
+  answers appear immediately as "waiting" and are delivered together as the next turn; the text
+  field is never disabled or replaced, so typed text is not lost.
+- **Markdown and Stop (SPEC 004)** — answers rendered as Markdown (CommonMark + GFM via
+  commonmarker), raw HTML from the model escaped, links open in a new tab; Stop button and Esc
+  interrupt the running answer (SIGINT, then SIGTERM), keeping the text so far with "⏹ Stopped.";
+  Stop also works before the CLI has started.
+- **Working directory completion (SPEC 004 G6)** — directory suggestions while typing, Tab
+  completes to the common prefix, `~` expands to the home directory; the endpoint answers local
+  requests only and lists directories only. Paths are normalized; relative paths are rejected.
+- **Usable single-model mode (SPEC 002)** — live streaming via a background job and Turbo
+  Streams; one CLI session per conversation (`--session-id`, then `--resume`); per-project
+  permission mode passed to the CLI; tools denied by the CLI shown as "denied"; shared project
+  instructions passed with `--append-system-prompt`; Enter sends, Shift+Enter adds a new line;
+  CRUD pages for groups and projects and a group → project → conversation sidebar.
+- **Foundation (SPEC 001)** — Rails 8.1 + SQLite app without Docker; models for groups,
+  projects, conversations, messages, tool calls and CLI providers; shared CLI adapter contract
+  with contract tests; Claude Code adapter.
+
+### Changed
+- Default tool permission mode is `bypassPermissions` (owner decision, SPEC 005); existing
+  projects were switched to it. This reverses decision 1 of SPEC 002.
+- Prompts are sent to the CLI via stdin instead of argv, so a message starting with `-` is not
+  read as a flag.
+- The adapter forces UTF-8 on CLI pipes, independent of the server locale.
+
+### Fixed
+- CLI failures now show the CLI's own message (e.g. "Failed to authenticate") instead of a bare
+  `exit 1`.
+- Orphaned answers left "pending" by a server restart are marked as interrupted on boot; queued
+  messages are kept and included in the next turn.
+- Project table no longer overflows the page on narrow windows.

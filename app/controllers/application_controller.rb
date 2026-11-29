@@ -4,8 +4,8 @@ class ApplicationController < ActionController::Base
 
   private
 
-  # Powrot na poprzednia strone, chyba ze byla to rozmowa, ktorej juz nie ma (skasowana
-  # razem z projektem/grupa) - wtedy strona glowna.
+  # Go back to the previous page, unless it was a conversation that no longer exists
+  # (deleted together with its project/group) - then go to the home page.
   def redirect_back_safely(notice: nil, alert: nil)
     path = URI.parse(request.referer.to_s).path rescue nil
     gone = path&.match(%r{\A/conversations/(\d+)}) && !Conversation.exists?(Regexp.last_match(1))

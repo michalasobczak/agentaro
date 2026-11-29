@@ -7,21 +7,21 @@
       <div class="meta">
         <%= @conversation.project.group.name %> / <%= link_to @conversation.project.name, project_path(@conversation.project) %>
         · <%= @conversation.provider.name rescue @conversation.provider_key %>
-        · uprawnienia: <code><%= @conversation.project.permission_mode %></code>
+        · permissions: <code><%= @conversation.project.permission_mode %></code>
       </div>
     </div>
     <%= render "conversations/menu", conversation: @conversation %>
   </header>
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>
-      <p class="empty" id="empty-thread">Napisz coś poniżej, żeby zacząć.</p>
+      <p class="empty" id="empty-thread">Write something below to get started.</p>
     <% end %>
     <%= render partial: "messages/message", collection: @conversation.messages, as: :message %>
   </div>
   <% if @conversation.archived? %>
     <div class="archived-banner">
-      <span>Ta rozmowa jest zarchiwizowana. Przywróć ją, żeby kontynuować.</span>
-      <%= button_to "Przywróć", unarchive_conversation_path(@conversation), method: :patch, class: "btn" %>
+      <span>This conversation is archived. Restore it to continue.</span>
+      <%= button_to "Restore", unarchive_conversation_path(@conversation), method: :patch, class: "btn" %>
     </div>
   <% else %>
     <%= render "conversations/composer", conversation: @conversation %>

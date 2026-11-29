@@ -5,13 +5,13 @@ class UiFlowTest < ActionDispatch::IntegrationTest
 
   setup { fake_provider! }
 
-  # SPEC 002 S4: grupa -> projekt -> rozmowa wylacznie przez UI.
+  # SPEC 002 S4: group -> project -> conversation through the UI only.
   test "user creates group, project and conversation through the UI" do
     get root_path
     assert_select "a[href=?]", new_group_path
 
-    post groups_path, params: { group: { name: "Klienci" } }
-    group = Group.find_by!(name: "Klienci")
+    post groups_path, params: { group: { name: "Clients" } }
+    group = Group.find_by!(name: "Clients")
     assert_redirected_to new_project_path(group_id: group.id)
 
     post projects_path, params: { project: { group_id: group.id, name: "Agentaro",
@@ -24,7 +24,7 @@ class UiFlowTest < ActionDispatch::IntegrationTest
 
     assert_enqueued_with(job: ConversationTurnJob) do
       post conversations_path, params: { conversation: { project_id: project.id, provider_key: "claude_code" },
-                                         first_message: "Cześć" }
+                                         first_message: "Hello" }
     end
     conversation = Conversation.last
     follow_redirect!
@@ -53,19 +53,19 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     conversation = Conversation.create!(project: project, mode: "single", provider_key: "claude_code")
 
     assert_enqueued_with(job: ConversationTurnJob) do
-      post conversation_messages_path(conversation), params: { content: "hej" }, as: :turbo_stream
+      post conversation_messages_path(conversation), params: { content: "hi" }, as: :turbo_stream
     end
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_match(/turbo-stream action="append" target="messages"/, response.body)
-    assert_match(%r{target="chat-title"><template>hej</template>}, response.body)
+    assert_match(%r{target="chat-title"><template>hi</template>}, response.body)
 
-    # SPEC 005: w trakcie odpowiedzi wiadomosc trafia na czat od razu, bez nowego joba.
+    # SPEC 005: while the model answers, the message goes to the chat right away, without a new job.
     assert_no_enqueued_jobs do
-      post conversation_messages_path(conversation), params: { content: "znowu" }, as: :turbo_stream
+      post conversation_messages_path(conversation), params: { content: "again" }, as: :turbo_stream
     end
     assert_response :success
     assert_match(/turbo-stream action="append" target="messages"/, response.body)
-    assert_match(/czeka/, response.body)
+    assert_match(/waiting/, response.body)
     assert_equal "queued", conversation.messages.last.status
   end
 
@@ -76,7 +76,7 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     post stop_conversation_path(conversation)
     assert_response :no_content
 
-    _user, assistant = ConversationTurn.start(conversation, "hej")
+    _user, assistant = ConversationTurn.start(conversation, "hi")
     get conversation_path(conversation)
     assert_select "#composer button.stop[formaction=?]", stop_conversation_path(conversation)
 
@@ -89,11 +89,11 @@ class UiFlowTest < ActionDispatch::IntegrationTest
   test "assistant markdown is rendered, user text is not" do
     project = Project.create!(group: Group.create!(name: "G"), name: "P", working_dir: Rails.root.to_s)
     conversation = Conversation.create!(project: project, mode: "single", provider_key: "claude_code")
-    conversation.messages.create!(role: "user", content: "**nie pogrubiaj**")
-    conversation.messages.create!(role: "assistant", content: "**pogrubione**")
+    conversation.messages.create!(role: "user", content: "**not bold**")
+    conversation.messages.create!(role: "assistant", content: "**bold**")
     get conversation_path(conversation)
-    assert_select ".msg.assistant .markdown strong", "pogrubione"
-    assert_select ".msg.user .content", "**nie pogrubiaj**"
+    assert_select ".msg.assistant .markdown strong", "bold"
+    assert_select ".msg.user .content", "**not bold**"
   end
 
   test "directory completion returns JSON for local requests" do
@@ -120,7 +120,7 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     post projects_path, params: { project: { group_id: group.id, name: "X", working_dir: "/nie/ma/takiego",
                                              permission_mode: "acceptEdits" } }
     assert_response :unprocessable_entity
-    assert_select ".errors", /nie istnieje/
+    assert_select ".errors", /does not exist/
   end
 
   test "deleting a group removes its projects" do

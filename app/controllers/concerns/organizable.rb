@@ -1,4 +1,4 @@
-# Wspolne akcje SPEC 003 dla grup i projektow.
+# Shared SPEC 003 actions for groups and projects.
 module Organizable
   extend ActiveSupport::Concern
 
@@ -8,15 +8,15 @@ module Organizable
 
   def archive
     @organized.archive!
-    redirect_back_safely(notice: "Zarchiwizowano „#{@organized.name}”. Znajdziesz to w Archiwum.")
+    redirect_back_safely(notice: "Archived \"#{@organized.name}\". You can find it in the Archive.")
   end
 
   def unarchive
     @organized.unarchive!
-    redirect_back_safely(notice: "Przywrócono „#{@organized.name}”.")
+    redirect_back_safely(notice: "Restored \"#{@organized.name}\".")
   end
 
-  # Zwiniecie/rozwiniecie z sidebara (fetch z JS). collapsed=true|false
+  # Collapse/expand from the sidebar (fetch from JS). collapsed=true|false
   def collapse
     @organized.update!(collapsed: ActiveModel::Type::Boolean.new.cast(params[:collapsed]))
     head :no_content

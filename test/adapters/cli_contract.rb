@@ -1,12 +1,12 @@
-# Wspolne testy kontraktowe dla kazdego adaptera CLI (SPEC 001 / 002, bramka Contract).
-# Klasa testowa definiuje #build_adapter(command) oraz stale fixture:
-#   tool_transcript   - tura z tekstem, narzedziem i wynikiem
-#   denied_transcript - tura z narzedziem odrzuconym przez uprawnienia
-# Komenda musi zachowywac sie jak test/fixtures/files/fake_claude.
+# Shared contract tests for every CLI adapter (SPEC 001 / 002, Contract gate).
+# The test class defines #build_adapter(command) and fixture paths:
+#   tool_transcript   - a turn with text, a tool call and its result
+#   denied_transcript - a turn with a tool denied by permissions
+# The command must behave like test/fixtures/files/fake_claude.
 module CliContract
   FAKE = Rails.root.join("test/fixtures/files/fake_claude").to_s
 
-  # Klucze FAKE_* trafiaja do ENV fałszywego CLI, pozostale sa opcjami adapter.stream.
+  # FAKE_* keys go to the fake CLI's ENV, the rest are adapter.stream options.
   def collect(adapter, **all)
     env, opts = all.partition { |k, _| k.to_s.start_with?("FAKE_") }.map(&:to_h)
     events = []
@@ -27,8 +27,8 @@ module CliContract
 
   def test_emits_text_deltas_full_text_and_done
     events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
-    assert events.any? { |e| e.type == :text_delta && e.text.present? }, "brak :text_delta"
-    assert events.any? { |e| e.type == :text && e.text.present? }, "brak :text"
+    assert events.any? { |e| e.type == :text_delta && e.text.present? }, "no :text_delta"
+    assert events.any? { |e| e.type == :text && e.text.present? }, "no :text"
     assert_equal :done, events.last.type
     assert_equal "ok", events.last.status
   end
@@ -47,7 +47,7 @@ module CliContract
     events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: denied_transcript)
     call = events.find { |e| e.type == :tool_call }
     denied = events.find { |e| e.type == :tool_denied }
-    assert denied, "brak :tool_denied"
+    assert denied, "no :tool_denied"
     assert_equal call.call_id, denied.call_id
   end
 
@@ -59,9 +59,9 @@ module CliContract
   end
 
   def test_prompt_goes_through_stdin_not_argv
-    rec = recorded_call(prompt: "--help to nie flaga")
-    assert_equal "--help to nie flaga", rec["stdin"]
-    refute_includes rec["argv"], "--help to nie flaga"
+    rec = recorded_call(prompt: "--help is not a flag")
+    assert_equal "--help is not a flag", rec["stdin"]
+    refute_includes rec["argv"], "--help is not a flag"
   end
 
   def test_new_session_uses_session_id_and_resume_uses_resume
@@ -75,9 +75,9 @@ module CliContract
   end
 
   def test_permission_mode_and_system_prompt_are_passed
-    rec = recorded_call(permission_mode: "acceptEdits", system_prompt: "Pisz po polsku")
+    rec = recorded_call(permission_mode: "acceptEdits", system_prompt: "Answer in English")
     assert_equal "acceptEdits", rec["argv"][rec["argv"].index("--permission-mode") + 1]
-    assert_equal "Pisz po polsku", rec["argv"][rec["argv"].index("--append-system-prompt") + 1]
+    assert_equal "Answer in English", rec["argv"][rec["argv"].index("--append-system-prompt") + 1]
   end
 
   def test_on_spawn_receives_pid_of_running_process

@@ -1,8 +1,8 @@
-# Markdown w odpowiedziach modelu (SPEC 004 G1-G3).
+# Markdown in model answers (SPEC 004 G1-G3).
 module MarkdownHelper
   MARKDOWN_OPTIONS = {
     extension: { table: true, strikethrough: true, autolink: true, tasklist: true },
-    # Surowy HTML modelu jest pokazywany jako tekst, nigdy wykonywany.
+    # Raw HTML from the model is shown as text, never executed.
     render: { unsafe: false, escape: true }
   }.freeze
 
@@ -14,7 +14,7 @@ module MarkdownHelper
     source = text.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
     html = Commonmarker.to_html(source, options: MARKDOWN_OPTIONS, plugins: { syntax_highlighter: nil })
     safe = sanitize(html, tags: ALLOWED_TAGS, attributes: ALLOWED_ATTRIBUTES)
-    # Linki z odpowiedzi otwieraja sie w nowej karcie (atrybuty stale, wstawiane po sanitizacji).
+    # Links from answers open in a new tab (fixed attributes added after sanitizing).
     safe.gsub("<a href=", '<a target="_blank" rel="noopener noreferrer" href=').html_safe
   end
 end

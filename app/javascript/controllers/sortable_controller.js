@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
 
-// SPEC 003: przeciaganie z zapisem kolejnosci. Lista = element kontrolera, elementy = dzieci
-// z data-sortable-id. Listy o tej samej wartosci "group" wymieniaja sie elementami
-// (projekt do innej grupy). Po upuszczeniu zapisujemy kolejnosc listy docelowej.
+// SPEC 003: drag & drop with saved order. List = the controller element, items = children
+// with data-sortable-id. Lists with the same "group" value exchange items
+// (project to another group). After dropping, the order of the target list is saved.
 export default class extends Controller {
   static values = { url: String, group: String, groupId: Number, handle: String }
 

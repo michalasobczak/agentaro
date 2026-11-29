@@ -1,55 +1,55 @@
-<% content_for(:title) { "Grupy i projekty" } %>
+<% content_for(:title) { "Groups & projects" } %>
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Grupy i projekty</h1>
-      <p class="meta">Przeciągnij za <span class="drag">⋮⋮</span>, żeby zmienić kolejność grup i projektów albo przenieść projekt do innej grupy.</p>
+      <h1>Groups &amp; projects</h1>
+      <p class="meta">Drag by <span class="drag">⋮⋮</span> to reorder groups and projects or move a project to another group.</p>
     </div>
-    <%= link_to "+ Nowa grupa", new_group_path, class: "btn" %>
+    <%= link_to "+ New group", new_group_path, class: "btn" %>
   </div>
   <% if @groups.empty? %>
-    <p class="empty">Nie ma jeszcze żadnej grupy.</p>
+    <p class="empty">There are no groups yet.</p>
   <% end %>
   <div data-controller="sortable" data-sortable-url-value="<%= reorder_groups_path %>" data-sortable-handle-value=".card-head .drag">
     <% @groups.each do |g| %>
       <% projects = g.projects.select(&:active?) %>
       <section class="card" id="<%= dom_id(g) %>" data-sortable-id="<%= g.id %>">
         <div class="card-head">
-          <h2><span class="drag" title="Przeciągnij">⋮⋮</span> <%= g.name %></h2>
+          <h2><span class="drag" title="Drag">⋮⋮</span> <%= g.name %></h2>
           <div class="actions-inline">
-            <%= link_to "+ Projekt", new_project_path(group_id: g.id) %>
-            <%= link_to "Edytuj", edit_group_path(g) %>
-            <%= button_to "Archiwizuj", archive_group_path(g), method: :patch, class: "link-button" %>
-            <%= button_to "Usuń", group_path(g), method: :delete, class: "link-danger",
-                  form: { data: { turbo_confirm: "Usunąć grupę „#{g.name}” razem z #{g.projects.size} projektami i ich rozmowami?" } } %>
+            <%= link_to "+ Project", new_project_path(group_id: g.id) %>
+            <%= link_to "Edit", edit_group_path(g) %>
+            <%= button_to "Archive", archive_group_path(g), method: :patch, class: "link-button" %>
+            <%= button_to "Delete", group_path(g), method: :delete, class: "link-danger",
+                  form: { data: { turbo_confirm: "Delete group \"#{g.name}\" with #{g.projects.size} projects and their conversations?" } } %>
           </div>
         </div>
         <table class="table">
-          <thead><tr><th></th><th>Projekt</th><th>Katalog</th><th>Uprawnienia</th><th>Rozmowy</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Project</th><th>Directory</th><th>Permissions</th><th>Conversations</th><th></th></tr></thead>
           <tbody data-controller="sortable" data-sortable-url-value="<%= reorder_projects_path %>"
                  data-sortable-group-value="projects-page" data-sortable-group-id-value="<%= g.id %>"
                  data-sortable-handle-value=".drag">
             <% projects.each do |p| %>
               <tr data-sortable-id="<%= p.id %>">
-                <td class="drag" title="Przeciągnij">⋮⋮</td>
+                <td class="drag" title="Drag">⋮⋮</td>
                 <td><strong><%= link_to p.name, project_path(p) %></strong></td>
                 <td class="cell-path"><code><%= p.working_dir %></code></td>
                 <td><code><%= p.permission_mode %></code></td>
                 <td><%= p.conversations.count(&:active?) %></td>
                 <td class="cell-actions">
                   <div class="actions-inline">
-                    <%= button_to "Nowa rozmowa", conversations_path, params: { conversation: { project_id: p.id } }, class: "link-button" %>
-                    <%= link_to "Edytuj", edit_project_path(p) %>
-                    <%= button_to "Archiwizuj", archive_project_path(p), method: :patch, class: "link-button" %>
-                    <%= button_to "Usuń", project_path(p), method: :delete, class: "link-danger",
-                          form: { data: { turbo_confirm: "Usunąć projekt „#{p.name}” razem z #{p.conversations.size} rozmowami?" } } %>
+                    <%= button_to "New conversation", conversations_path, params: { conversation: { project_id: p.id } }, class: "link-button" %>
+                    <%= link_to "Edit", edit_project_path(p) %>
+                    <%= button_to "Archive", archive_project_path(p), method: :patch, class: "link-button" %>
+                    <%= button_to "Delete", project_path(p), method: :delete, class: "link-danger",
+                          form: { data: { turbo_confirm: "Delete project \"#{p.name}\" with #{p.conversations.size} conversations?" } } %>
                   </div>
                 </td>
               </tr>
             <% end %>
           </tbody>
         </table>
-        <% if projects.empty? %><p class="meta">Brak projektów — dodaj albo przeciągnij tu projekt z innej grupy.</p><% end %>
+        <% if projects.empty? %><p class="meta">No projects — add one or drag a project here from another group.</p><% end %>
       </section>
     <% end %>
   </div>

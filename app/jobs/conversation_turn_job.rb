@@ -1,6 +1,6 @@
 class ConversationTurnJob < ApplicationJob
-  # Odpowiedz HTTP (dodanie wiadomosci do strony) musi dotrzec do przegladarki przed
-  # pierwszym broadcastem, inaczej szybki blad CLI moglby zginac.
+  # The HTTP response (adding the message to the page) must reach the browser before
+  # the first broadcast, otherwise a fast CLI error could be lost.
   START_DELAY = 1.second
 
   queue_as :default

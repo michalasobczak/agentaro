@@ -9,14 +9,14 @@ class MarkdownHelperTest < ActionView::TestCase
   end
 
   test "raw HTML from the model is escaped, never rendered" do
-    html = markdown("tekst <script>alert(1)</script> i <div onclick=\"x()\">a</div>")
+    html = markdown("text <script>alert(1)</script> and <div onclick=\"x()\">a</div>")
     refute_match(/<script/i, html)
     refute_match(/<div/i, html)
     assert_includes html, "&lt;script&gt;"
   end
 
   test "links open in a new tab and javascript links are dropped" do
-    html = markdown("[ok](https://example.com) [zle](javascript:alert(1))")
+    html = markdown("[ok](https://example.com) [bad](javascript:alert(1))")
     assert_includes html, %(<a target="_blank" rel="noopener noreferrer" href="https://example.com">ok</a>)
     refute_match(/javascript:/i, html)
   end

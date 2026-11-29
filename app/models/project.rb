@@ -1,5 +1,5 @@
 class Project < ApplicationRecord
-  # Tryby akceptowane przez `claude --permission-mode` (sprawdzone w claude --help).
+  # Modes accepted by `claude --permission-mode` (checked in claude --help).
   PERMISSION_MODES = %w[acceptEdits auto dontAsk plan manual bypassPermissions].freeze
 
   include Archivable
@@ -23,7 +23,7 @@ class Project < ApplicationRecord
 
   private
 
-  # "~" rozwiniete, koncowy "/" usuniety (SPEC 004 G6). Sciezki wzglednej nie zgadujemy.
+  # "~" expanded, trailing "/" removed (SPEC 004 G6). Relative paths are not guessed.
   def normalize_working_dir
     path = working_dir.to_s.strip
     path = path.sub(/\A~(?=\/|\z)/, Dir.home) if path.start_with?("~")
@@ -33,7 +33,7 @@ class Project < ApplicationRecord
 
   def working_dir_must_be_existing_absolute_dir
     return if working_dir.blank?
-    return errors.add(:working_dir, "musi być ścieżką bezwzględną (zaczynać się od / lub ~)") unless working_dir.start_with?("/")
-    errors.add(:working_dir, "nie istnieje jako katalog") unless File.directory?(working_dir)
+    return errors.add(:working_dir, "must be an absolute path (start with / or ~)") unless working_dir.start_with?("/")
+    errors.add(:working_dir, "does not exist as a directory") unless File.directory?(working_dir)
   end
 end

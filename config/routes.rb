@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   root "conversations#index"
 
-  # SPEC 003: kolejnosc, zwijanie, archiwizacja
+  # SPEC 003: ordering, collapsing, archiving
   concern :organizable do
     collection { patch :reorder }
     member do

@@ -1,6 +1,6 @@
 <div id="turn-status" class="turn-status">
   <% if conversation.busy? %>
     <button type="submit" class="stop" formaction="<%= stop_conversation_path(conversation) %>"
-            formmethod="post" formnovalidate data-composer-target="stop" title="Przerwij odpowiedź (Esc)">Stop</button>
+            formmethod="post" formnovalidate data-composer-target="stop" title="Stop the answer (Esc)">Stop</button>
   <% end %>
 </div>

@@ -128,7 +128,7 @@ h2 { font-size: 16px; margin: 0; }
   .table { display: block; overflow-x: auto; }
 }
 
-/* nawigacja grup i projektow w sidebarze */
+/* groups & projects navigation in the sidebar */
 .side-nav { display: flex; gap: 6px; }
 .side-link { flex: 1; text-align: center; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
              color: var(--text); font-weight: 600; font-size: 14px; background: var(--panel); }
@@ -139,12 +139,12 @@ h2 { font-size: 16px; margin: 0; }
 .tree-group a { color: var(--muted); }
 .tree-group-add { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .8; }
 
-/* tabela projektow: dlugie sciezki sie lamia, akcje zostaja widoczne */
+/* project table: long paths wrap, actions stay visible */
 .table td.cell-path code { overflow-wrap: anywhere; word-break: break-all; }
 .table td.cell-path { min-width: 220px; max-width: 320px; }
 .table td.cell-actions .actions-inline { flex-wrap: nowrap; white-space: nowrap; }
 
-/* markdown w odpowiedziach (SPEC 004) */
+/* markdown in answers (SPEC 004) */
 .content.markdown { white-space: normal; }
 .markdown > :first-child { margin-top: 0; }
 .markdown > :last-child { margin-bottom: 0; }
@@ -167,7 +167,7 @@ h2 { font-size: 16px; margin: 0; }
 /* Stop */
 .composer button.stop { background: var(--err); color: #fff; }
 
-/* button_to wyglądający jak link / ikona (nowa rozmowa jednym kliknięciem) */
+/* button_to styled as a link / icon (new conversation in one click) */
 form.button_to { display: inline; margin: 0; }
 .sidebar > form.button_to { display: block; }
 .sidebar > form.button_to .btn-block { width: 100%; }
@@ -175,13 +175,13 @@ button.tree-add { background: none; border: none; font: inherit; font-size: 16px
 button.link-button { background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 button.link-button:hover { text-decoration: underline; }
 
-/* kolejka wiadomosci i pasek stanu tury (SPEC 005) */
+/* message queue and turn status bar (SPEC 005) */
 .turn-status { display: flex; }
 .turn-status:empty { display: none; }
 .queued-hint { font-style: italic; margin-top: 6px; }
 .msg.queued { opacity: .75; }
 
-/* SPEC 003: drzewo w sidebarze - zwijanie, przeciaganie, menu */
+/* SPEC 003: sidebar tree - collapsing, drag & drop, menus */
 .tree-groups { display: flex; flex-direction: column; }
 .tree-group, .tree-project { display: flex; align-items: center; gap: 2px; }
 .tree-group { margin: 10px 0 2px; cursor: grab; }
@@ -226,11 +226,11 @@ details.menu > summary:hover { background: var(--line); color: var(--text); }
 .sidebar-foot a.active { color: var(--accent); }
 .list-actions { margin-left: auto; }
 
-/* zarchiwizowana rozmowa */
+/* archived conversation */
 .archived-banner { margin: 10px 36px 20px; max-width: 828px; padding: 12px 16px; border-radius: 12px;
                    background: var(--warn-bg); color: var(--warn); display: flex; gap: 12px; align-items: center; }
 .drag { cursor: grab; color: var(--muted); user-select: none; width: 18px; }
 .chat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 
-/* tabela projektow nie rozpycha strony: przewijanie w obrebie karty */
+/* the project table does not stretch the page: scrolls inside the card */
 .card { overflow-x: auto; }

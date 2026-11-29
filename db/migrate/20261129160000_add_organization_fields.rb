@@ -1,4 +1,4 @@
-# SPEC 003: kolejnosc, zwijanie i archiwizacja grup, projektow i rozmow.
+# SPEC 003: ordering, collapsing and archiving of groups, projects and conversations.
 class AddOrganizationFields < ActiveRecord::Migration[8.1]
   def up
     add_column :groups, :position, :integer
@@ -9,7 +9,7 @@ class AddOrganizationFields < ActiveRecord::Migration[8.1]
     add_column :projects, :archived_at, :datetime
     add_column :conversations, :archived_at, :datetime
 
-    # Pozycje wg dotychczasowej kolejnosci (alfabetycznej), zeby uklad sie nie zmienil.
+    # Positions follow the previous (alphabetical) order, so the layout does not change.
     select_rows("SELECT id FROM groups ORDER BY name, id").each_with_index do |(id), i|
       execute "UPDATE groups SET position = #{i + 1} WHERE id = #{id.to_i}"
     end

@@ -1,15 +1,15 @@
-<%# Pole tekstowe nigdy nie jest blokowane ani podmieniane przez broadcasty (SPEC 005):
-    w trakcie odpowiedzi modelu mozna pisac i wysylac, a pisany tekst nie ginie. %>
+<%# The text field is never disabled or replaced by broadcasts (SPEC 005):
+    you can type and send while the model answers, and typed text is never lost. %>
 <div id="composer" class="composer">
   <div id="composer-error"></div>
   <%= form_with url: conversation_messages_path(conversation), method: :post,
                 data: { controller: "composer",
                         action: "keydown@window->composer#escape turbo:submit-end->composer#submitted" } do %>
     <%= text_area_tag :content, nil,
-          placeholder: "Napisz wiadomość — Enter wysyła, Shift+Enter nowa linia",
+          placeholder: "Write a message — Enter sends, Shift+Enter adds a new line",
           required: true, rows: 2,
           data: { composer_target: "input", action: "keydown->composer#keydown" } %>
     <%= render "conversations/turn_status", conversation: conversation %>
-    <button type="submit">Wyślij</button>
+    <button type="submit">Send</button>
   <% end %>
 </div>

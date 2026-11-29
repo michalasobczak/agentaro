@@ -1,8 +1,8 @@
 class Message < ApplicationRecord
-  # queued - wiadomosc uzytkownika wyslana w trakcie odpowiedzi modelu; trafi do nastepnej tury.
+  # queued - a user message sent while the model was answering; delivered in the next turn.
   STATUSES = %w[pending queued ok error].freeze
 
-  belongs_to :conversation, touch: true # updated_at rozmowy = ostatnia aktywnosc
+  belongs_to :conversation, touch: true # conversation.updated_at = last activity
   has_many :tool_calls, -> { order(:id) }, dependent: :destroy
 
   validates :role, inclusion: { in: %w[user assistant] }

@@ -1,5 +1,5 @@
-# Decyzja wlasciciela (2026-11-29): Claude CLI ma miec pelne uprawnienia (np. WebFetch,
-# dowolne komendy) bez pytania. Zmienia decyzje 1 z SPEC 002 - zob. SPEC 005.
+# Owner decision (2026-11-29): Claude CLI gets full permissions (e.g. WebFetch,
+# any command) without asking. Changes decision 1 of SPEC 002 - see SPEC 005.
 class FullPermissionsByDefault < ActiveRecord::Migration[8.1]
   def up
     change_column_default :projects, :permission_mode, from: "acceptEdits", to: "bypassPermissions"

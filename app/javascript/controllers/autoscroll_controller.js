@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Trzyma widok na dole watku, dopoki uzytkownik sam nie przewinie w gore.
+// Keeps the view at the bottom of the thread until the user scrolls up.
 export default class extends Controller {
   connect() {
     this.stick = true

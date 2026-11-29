@@ -1,5 +1,5 @@
-# SPEC 003: archiwizacja = ukrycie bez usuwania. Przywrocenie wraca element na stare miejsce
-# (pozycja nie jest zmieniana przy archiwizacji).
+# SPEC 003: archiving = hiding without deleting. Restoring puts the item back in its
+# old place (position is not changed when archiving).
 module Archivable
   extend ActiveSupport::Concern
 

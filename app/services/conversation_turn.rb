@@ -1,26 +1,26 @@
-# Tura w trybie jednego modelu (SPEC 002, SPEC 005).
+# A turn in single-model mode (SPEC 002, SPEC 005).
 #
-#   ConversationTurn.start(conversation, text)  - synchronicznie: zapisuje wiadomosc uzytkownika.
-#       Gdy model nie odpowiada: tworzy tez pusty komunikat asystenta (pending) -> [user, assistant].
-#       Gdy model wlasnie odpowiada: wiadomosc trafia na czat od razu ze statusem "queued"
-#       i zostanie dostarczona w nastepnej turze -> [user, nil]. Uzytkownik nigdy nie jest blokowany.
-#   ConversationTurn.new(assistant).run         - w jobie: uruchamia CLI, zapisuje wynik,
-#       na biezaco wysyla zmiany do UI (Turbo Streams), a na koniec startuje ture dla
-#       wiadomosci, ktore przyszly w trakcie.
+#   ConversationTurn.start(conversation, text)  - synchronous: stores the user message.
+#       When the model is idle it also creates an empty assistant message (pending) -> [user, assistant].
+#       When the model is answering, the message goes to the chat right away with status "queued"
+#       and is delivered in the next turn -> [user, nil]. The user is never blocked.
+#   ConversationTurn.new(assistant).run         - in a job: runs the CLI, stores the result,
+#       streams changes to the UI (Turbo Streams), and finally starts a turn for messages
+#       that arrived in the meantime.
 class ConversationTurn
   class Invalid < StandardError; end
 
-  BROADCAST_INTERVAL = 0.1 # s, ogranicza czestotliwosc broadcastow fragmentow tekstu
-  STOP_GRACE = 3           # s miedzy SIGINT a SIGTERM przy przerwaniu (SPEC 004)
-  STOPPED_NOTE = "⏹ Przerwano."
+  BROADCAST_INTERVAL = 0.1 # s, limits how often text fragments are broadcast
+  STOP_GRACE = 3           # s between SIGINT and SIGTERM when stopping (SPEC 004)
+  STOPPED_NOTE = "⏹ Stopped."
 
-  # Rejestr trwajacych tur w pamieci procesu: assistant_id => { pid:, cancelled: }.
-  # Wystarcza dla jednego procesu serwera (Puma bez workerow) - zob. SPEC 004, poza zakresem.
+  # In-process registry of running turns: assistant_id => { pid:, cancelled: }.
+  # Enough for a single server process (Puma without workers) - see SPEC 004, out of scope.
   REGISTRY = {}
   REGISTRY_LOCK = Mutex.new
 
-  # Przerywa ture. Dziala tez, gdy job jeszcze nie wystartowal: znacznik zostaje
-  # w rejestrze, a run konczy sie bez uruchamiania CLI.
+  # Stops a turn. Also works before the job has started: the flag stays in the
+  # registry and run finishes without spawning the CLI.
   def self.cancel(assistant_id)
     pid = REGISTRY_LOCK.synchronize do
       entry = (REGISTRY[assistant_id] ||= { pid: nil, cancelled: false })
@@ -34,8 +34,8 @@ class ConversationTurn
     REGISTRY_LOCK.synchronize { REGISTRY.dig(assistant_id, :pid) }
   end
 
-  # SIGINT (jak Ctrl+C, CLI moze zapisac sesje), po STOP_GRACE SIGTERM - tylko jesli
-  # ten sam pid nadal jest zarejestrowany dla tej tury.
+  # SIGINT (like Ctrl+C, lets the CLI save the session), then SIGTERM after STOP_GRACE -
+  # only if the same pid is still registered for this turn.
   def self.interrupt(assistant_id, pid)
     begin
       Process.kill("INT", pid)
@@ -56,11 +56,11 @@ class ConversationTurn
 
   def self.start(conversation, content)
     content = content.to_s.strip
-    raise Invalid, "Pusta wiadomość" if content.empty?
-    raise Invalid, "Rozmowa jest zarchiwizowana — przywróć ją, żeby kontynuować" if conversation.archived?
+    raise Invalid, "Empty message" if content.empty?
+    raise Invalid, "This conversation is archived — restore it to continue" if conversation.archived?
 
     conversation.with_lock do
-      # Rozmowa bez tytulu dostaje go z pierwszej wiadomosci.
+      # A conversation without a title gets one from its first message.
       conversation.update!(title: content.squish.truncate(60)) if conversation.title.blank?
       if conversation.busy?
         [conversation.messages.create!(role: "user", content: content, status: "queued"), nil]
@@ -72,7 +72,7 @@ class ConversationTurn
     end
   end
 
-  # Synchronicznie start + run (konsola, testy).
+  # Synchronous start + run (console, tests).
   def self.call(conversation, content, broadcaster: Turbo::StreamsChannel)
     _user, assistant = start(conversation, content)
     new(assistant, broadcaster: broadcaster).run
@@ -104,23 +104,23 @@ class ConversationTurn
                    system_prompt: project.shared_instructions,
                    on_spawn: ->(pid) { spawned(pid) }) { |event| handle(event) }
 
-    @assistant.content = @committed.presence || "(brak odpowiedzi)"
+    @assistant.content = @committed.presence || "(no answer)"
     @assistant.status = "ok"
     @assistant
   rescue Cli::Base::Error => e
-    cancelled? ? finish_stopped : fail_with("Błąd CLI: #{e.message}")
+    cancelled? ? finish_stopped : fail_with("CLI error: #{e.message}")
   rescue StandardError => e
     Rails.logger.error("[ConversationTurn] #{e.class}: #{e.message}\n#{e.backtrace&.first(10)&.join("\n")}")
-    fail_with("Błąd aplikacji: #{e.class}: #{e.message}")
+    fail_with("Application error: #{e.class}: #{e.message}")
   ensure
     unregister
-    # Sesja CLI istnieje dopiero, gdy CLI faktycznie cos wyprodukowalo.
+    # The CLI session only exists once the CLI actually produced something.
     if !resume && @got_output && session_id
       @conversation.update_column(:cli_session_id, session_id)
     end
 
-    # Pod blokada: zakonczenie tej tury i przejecie wiadomosci z kolejki musza byc
-    # atomowe wzgledem ConversationTurn.start, inaczej powstalyby dwie tury naraz.
+    # Under the lock: finishing this turn and taking over queued messages must be
+    # atomic with respect to ConversationTurn.start, otherwise two turns could run at once.
     delivered = []
     next_assistant = nil
     @conversation.with_lock do
@@ -144,8 +144,8 @@ class ConversationTurn
 
   private
 
-  # Wszystkie wiadomosci uzytkownika od poprzedniej odpowiedzi modelu (kilka, jesli
-  # uzytkownik pisal w trakcie poprzedniej tury).
+  # All user messages since the previous model answer (several if the user wrote
+  # during the previous turn).
   def prompt
     previous = @conversation.messages.where(role: "assistant").where("id < ?", @assistant.id).maximum(:id) || 0
     @conversation.messages.where(role: "user").where("id > ? AND id < ?", previous, @assistant.id)
@@ -164,7 +164,7 @@ class ConversationTurn
     REGISTRY_LOCK.synchronize { REGISTRY.dig(@assistant.id, :cancelled) } || false
   end
 
-  # Stop mogl przyjsc miedzy sprawdzeniem cancelled? a uruchomieniem procesu.
+  # Stop may have arrived between the cancelled? check and the process start.
   def spawned(pid)
     stop_now = REGISTRY_LOCK.synchronize do
       entry = (REGISTRY[@assistant.id] ||= { pid: nil, cancelled: false })
@@ -244,7 +244,7 @@ class ConversationTurn
     )
   end
 
-  # Podmieniamy tylko pasek stanu (Stop), nigdy pole tekstowe - pisany tekst nie ginie.
+  # Only the status bar (Stop) is replaced, never the text field - typed text is never lost.
   def broadcast_turn_status
     @broadcaster.broadcast_replace_to(
       @conversation, target: "turn-status",

@@ -1,5 +1,5 @@
-# Podpowiedzi podkatalogow dla pola "Katalog roboczy" (SPEC 004 G6).
-# Zwraca wylacznie katalogi (bez plikow), jako sciezki bezwzgledne bez koncowego "/".
+# Subdirectory suggestions for the "Working directory" field (SPEC 004 G6).
+# Returns directories only (no files), as absolute paths without a trailing "/".
 class DirectoryCompletion
   LIMIT = 50
 
