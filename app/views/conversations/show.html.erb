@@ -2,7 +2,7 @@
 <%= turbo_stream_from @conversation %>
 <div class="chat">
   <header class="chat-head">
-    <h1><%= @conversation.display_title %></h1>
+    <h1 id="chat-title"><%= @conversation.display_title %></h1>
     <div class="meta">
       <%= @conversation.project.group.name %> / <%= @conversation.project.name %>
       · <%= @conversation.provider.name rescue @conversation.provider_key %>

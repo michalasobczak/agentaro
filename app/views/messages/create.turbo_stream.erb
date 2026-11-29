@@ -5,3 +5,6 @@
 <% end %>
 <%= turbo_stream.update "composer-error", "" %>
 <%= turbo_stream.replace "turn-status", partial: "conversations/turn_status", locals: { conversation: @conversation } %>
+<%# Tytul nadany z pierwszej wiadomosci - odswiez naglowek, karte i sidebar bez przeladowania. %>
+<%= turbo_stream.update "chat-title", @conversation.display_title %>
+<%= turbo_stream.update dom_id(@conversation, :nav), @conversation.display_title %>

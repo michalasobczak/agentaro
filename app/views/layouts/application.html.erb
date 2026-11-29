@@ -35,7 +35,8 @@
                       class: "tree-add", title: "Nowa rozmowa w #{p.name}" %>
               </div>
               <% p.conversations.sort_by(&:created_at).reverse.first(8).each do |c| %>
-                <%= link_to c.display_title, conversation_path(c), class: ["tree-conv", ("active" if current_page?(conversation_path(c)))] %>
+                <%= link_to c.display_title, conversation_path(c), id: dom_id(c, :nav),
+                      class: ["tree-conv", ("active" if current_page?(conversation_path(c)))] %>
               <% end %>
             <% end %>
           <% end %>

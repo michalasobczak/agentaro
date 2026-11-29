@@ -57,6 +57,7 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     end
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_match(/turbo-stream action="append" target="messages"/, response.body)
+    assert_match(%r{target="chat-title"><template>hej</template>}, response.body)
 
     # SPEC 005: w trakcie odpowiedzi wiadomosc trafia na czat od razu, bez nowego joba.
     assert_no_enqueued_jobs do
