@@ -33,7 +33,7 @@
               <tr data-sortable-id="<%= p.id %>">
                 <td class="drag" title="Przeciągnij">⋮⋮</td>
                 <td><strong><%= link_to p.name, project_path(p) %></strong></td>
-                <td><code><%= p.working_dir %></code></td>
+                <td class="cell-path"><code><%= p.working_dir %></code></td>
                 <td><code><%= p.permission_mode %></code></td>
                 <td><%= p.conversations.count(&:active?) %></td>
                 <td class="cell-actions">

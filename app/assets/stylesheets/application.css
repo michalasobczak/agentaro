@@ -140,8 +140,8 @@ h2 { font-size: 16px; margin: 0; }
 .tree-group-add { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .8; }
 
 /* tabela projektow: dlugie sciezki sie lamia, akcje zostaja widoczne */
-.table td:nth-child(2) code { overflow-wrap: anywhere; word-break: break-all; }
-.table td:nth-child(2) { max-width: 320px; }
+.table td.cell-path code { overflow-wrap: anywhere; word-break: break-all; }
+.table td.cell-path { min-width: 220px; max-width: 320px; }
 .table td.cell-actions .actions-inline { flex-wrap: nowrap; white-space: nowrap; }
 
 /* markdown w odpowiedziach (SPEC 004) */
@@ -231,3 +231,6 @@ details.menu > summary:hover { background: var(--line); color: var(--text); }
                    background: var(--warn-bg); color: var(--warn); display: flex; gap: 12px; align-items: center; }
 .drag { cursor: grab; color: var(--muted); user-select: none; width: 18px; }
 .chat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+/* tabela projektow nie rozpycha strony: przewijanie w obrebie karty */
+.card { overflow-x: auto; }
