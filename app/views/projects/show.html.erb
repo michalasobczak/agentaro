@@ -13,7 +13,7 @@
     <ul class="list">
       <% @conversations.each do |c| %>
         <li>
-          <%= link_to c.display_title, c %>
+          <%= link_to c.display_title, c, class: ("channel" if c.channel?) %>
           <span class="meta">last active <%= l(c.updated_at, format: :short) %></span>
           <span class="list-actions"><%= render "conversations/menu", conversation: c %></span>
         </li>

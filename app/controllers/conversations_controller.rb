@@ -22,6 +22,7 @@ class ConversationsController < ApplicationController
   def create
     attrs = conversation_params.to_h
     attrs["project_id"] = default_project_id if attrs["project_id"].blank?
+    return create_channel(attrs["project_id"]) if params[:channel].present?
     if attrs["provider_key"].blank?
       last = Conversation.where(project_id: attrs["project_id"]).recent.first
       if last && @providers.any? { |p| p.key == last.provider_key }
@@ -89,13 +90,39 @@ class ConversationsController < ApplicationController
   # SPEC 004: stop the running answer. Does nothing when there is no running answer.
   def stop
     conversation = Conversation.find(params[:id])
-    if (assistant = conversation.messages.pending.last)
+    if conversation.channel?
+      Discussion.stop!(conversation)
+    elsif (assistant = conversation.messages.pending.last)
       ConversationTurn.cancel(assistant.id)
     end
     head :no_content
   end
 
-  private
+# SPEC 009 G7: cross-analysis of a channel by the chosen CLI.
+def analyze
+  conversation = Conversation.find(params[:id])
+  message = Discussion::Analysis.start(conversation, params[:provider_key])
+  DiscussionAnalysisJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(message.id)
+  Turbo::StreamsChannel.broadcast_append_to(conversation, target: "messages", partial: "messages/message",
+                                                          locals: { message: message })
+  head :no_content
+rescue ConversationTurn::Invalid => e
+  redirect_back_safely(alert: e.message)
+end
+
+private
+
+# SPEC 009: "#" next to a project creates a channel with every enabled CLI.
+def create_channel(project_id)
+  project = Project.find_by(id: project_id)
+  unless project
+    redirect_to(Group.exists? ? new_project_path : new_group_path,
+                notice: "Create a group and a project first.") and return
+  end
+  redirect_to Discussion.create_channel!(project), status: :see_other
+rescue ConversationTurn::Invalid => e
+  redirect_back_safely(alert: e.message)
+end
 
   def set_conversation = @conversation = Conversation.find(params[:id])
 

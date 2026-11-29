@@ -3,8 +3,12 @@ class MessagesController < ApplicationController
   # it is queued and delivered to the model in the next turn.
   def create
     @conversation = Conversation.find(params[:conversation_id])
-    @user_message, @assistant = ConversationTurn.start(@conversation, params[:content])
-    ConversationTurnJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(@assistant.id) if @assistant
+    if @conversation.channel?
+      @user_message = Discussion.post!(@conversation, params[:content])
+    else
+      @user_message, @assistant = ConversationTurn.start(@conversation, params[:content])
+      ConversationTurnJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(@assistant.id) if @assistant
+    end
 
     respond_to do |format|
       format.turbo_stream

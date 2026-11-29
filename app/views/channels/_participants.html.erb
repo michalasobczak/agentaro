@@ -1,0 +1,36 @@
+<%# SPEC 009: participants with their live state; model, remove and add from here. %>
+<% states = { "idle" => "", "thinking" => "thinking…", "speaking" => "speaking", "passed" => "passed", "error" => "error" } %>
+<div id="participants-bar" class="participants">
+  <% conversation.participants.each do |p| %>
+    <details class="participant state-<%= p.state %> author-<%= p.color_index %>">
+      <summary title="<%= p.label %> — mention with @<%= p.handle %>">
+        <span class="dot"></span>
+        <span class="participant-name"><%= p.name %></span>
+        <% if p.effective_model.present? %><span class="participant-model"><%= p.effective_model %></span><% end %>
+        <% if states[p.state].present? %><span class="participant-state"><%= states[p.state] %></span><% end %>
+      </summary>
+      <div class="participant-pop">
+        <%= form_with url: conversation_participant_path(conversation, p), method: :patch, scope: :participant,
+                      data: { controller: "model-switch",
+                              model_switch_url_template_value: provider_models_path(key: "__KEY__") } do |f| %>
+          <%= hidden_field_tag :provider_key, p.provider_key, id: nil, data: { model_switch_target: "provider" } %>
+          <label>Model <span class="hint">(empty = CLI default)</span></label>
+          <%= f.text_field :model, value: p.model, placeholder: p.effective_model || "default model",
+                autocomplete: "off", spellcheck: false, list: "participant-models-#{p.id}",
+                data: { model_switch_target: "model", action: "change->model-switch#submit focus->model-switch#load" } %>
+          <datalist id="participant-models-<%= p.id %>" data-model-switch-target="list"></datalist>
+        <% end %>
+        <p class="hint">Mention with <code>@<%= p.handle %></code> to give it the floor.</p>
+        <%= button_to "Remove from channel", conversation_participant_path(conversation, p), method: :delete,
+              class: "link-danger", form: { data: { turbo_confirm: "Remove #{p.name} from this channel?" } } %>
+      </div>
+    </details>
+  <% end %>
+  <% missing = CliProvider.enabled.order(:name).reject { |cp| conversation.participants.any? { |p| p.provider_key == cp.key } } %>
+  <% if missing.any? %>
+    <%= form_with url: conversation_participants_path(conversation), method: :post, class: "participant-add" do %>
+      <%= select_tag :provider_key, options_for_select(missing.map { |cp| [cp.name, cp.key] }), title: "Add a CLI to the channel" %>
+      <button type="submit" class="link-button">+ Add</button>
+    <% end %>
+  <% end %>
+</div>

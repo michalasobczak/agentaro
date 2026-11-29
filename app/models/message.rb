@@ -15,10 +15,12 @@ class Message < ApplicationRecord
   def pending? = status == "pending"
   def queued? = status == "queued"
   def error? = status == "error"
+  def analysis? = kind == "analysis"
 
   # Who wrote it: "You" or the CLI (and model) that produced the answer (SPEC 006 G5).
   def author_label
     return "You" if role == "user"
+    return "Analysis · #{CliProvider.label(provider, model)}" if analysis?
     CliProvider.label(provider.presence || conversation.provider_key, model)
   end
 end

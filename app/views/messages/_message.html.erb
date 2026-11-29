@@ -2,9 +2,9 @@
   <%= tag.div message.content, id: dom_id(message), class: "thread-note" %>
 <% else %>
 <%= tag.div id: dom_id(message),
-            class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?), ("queued" if message.queued?)],
+            class: ["msg", message.role, ("analysis" if message.analysis?), (channel_author_class(message) if message.conversation.channel?), ("error" if message.error?), ("pending" if message.pending?), ("queued" if message.queued?)],
             data: (message.pending? ? { controller: "pending" } : {}) do %>
-  <div class="role"><%= message.author_label %></div>
+  <div class="role"><% if message.conversation.channel? && !message.analysis? %><span class="msg-number">#<%= message.id %></span> <% end %><%= message.author_label %></div>
   <% if message.content.present? %>
     <% if message.role == "assistant" %>
       <div class="content markdown"><%= markdown(message.content) %></div>

@@ -1,0 +1,7 @@
+<%# SPEC 009 G7 / decision 5: cross-analysis by the chosen CLI (Claude Code by default). %>
+<%= form_with url: analyze_conversation_path(conversation), method: :post, class: "analyze" do %>
+  <% providers = CliProvider.enabled.order(:name) %>
+  <%= select_tag :provider_key, options_for_select(providers.map { |p| [p.name, p.key] }, "claude_code"),
+                 title: "CLI that writes the analysis" %>
+  <button type="submit" class="btn btn-small" title="Agreement, contradictions and open points, with statement numbers">Analyze</button>
+<% end %>

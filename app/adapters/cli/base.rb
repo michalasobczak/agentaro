@@ -58,7 +58,9 @@ module Cli
     # Raises Error with the CLI's own message (@last_error) or stderr on failure.
     def run_process(argv, prompt:, cwd:, on_spawn:)
       @last_error = nil
-      Open3.popen3(*argv, chdir: cwd) do |stdin, stdout, stderr, wait|
+      # Own process group: Stop signals reach the whole CLI, also when the command is a
+      # wrapper script (e.g. the Codex launcher is a shell script - SPEC 009 E2E).
+      Open3.popen3(*argv, chdir: cwd, pgroup: true) do |stdin, stdout, stderr, wait|
         # CLIs write UTF-8; do not depend on the server process locale.
         stdout.set_encoding(Encoding::UTF_8)
         stderr.set_encoding(Encoding::UTF_8)
@@ -73,7 +75,7 @@ module Cli
             stdout.each_line { |line| yield line }
           end
         rescue Timeout::Error
-          Process.kill("TERM", pid) rescue nil
+          Process.kill("TERM", -pid) rescue nil
           raise Error, "timed out after #{timeout}s"
         end
 

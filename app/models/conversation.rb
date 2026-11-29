@@ -4,9 +4,10 @@ class Conversation < ApplicationRecord
   belongs_to :project
   has_many :messages, -> { order(:id) }, dependent: :destroy
   has_many :cli_sessions, dependent: :destroy
+  has_many :participants, dependent: :destroy
 
   validates :provider_key, presence: true
-  validates :mode, inclusion: { in: %w[single] }
+  validates :mode, inclusion: { in: %w[single channel] }
 
   # Most recently active first (updated_at is touched on every message).
   scope :recent, -> { order(updated_at: :desc, id: :desc) }
@@ -20,11 +21,14 @@ class Conversation < ApplicationRecord
     model.presence || CliProvider.find_by(key: provider_key)&.default_model
   end
 
+  def channel? = mode == "channel"
+
+  # A channel is busy while a race for the floor or a statement runs (SPEC 009).
   def busy?
-    messages.pending.exists?
+    messages.pending.exists? || (channel? && Discussion::Race.running?(id))
   end
 
   def display_title
-    title.presence || "Conversation ##{id}"
+    title.presence || (channel? ? "Channel ##{id}" : "Conversation ##{id}")
   end
 end

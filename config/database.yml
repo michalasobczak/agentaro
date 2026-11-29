@@ -6,7 +6,8 @@
 #
 default: &default
   adapter: sqlite3
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Channels run one thread per participant (SPEC 009) - more connections than web threads.
+  max_connections: <%= ENV.fetch("DB_MAX_CONNECTIONS") { 20 } %>
   timeout: 5000
 
 development:

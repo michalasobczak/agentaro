@@ -6,7 +6,7 @@
                 data: { controller: "composer",
                         action: "keydown@window->composer#escape turbo:submit-end->composer#submitted" } do %>
     <%= text_area_tag :content, nil,
-          placeholder: "Write a message — Enter sends, Shift+Enter adds a new line",
+          placeholder: (conversation.channel? ? "Message the channel — @name addresses one participant; Enter sends" : "Write a message — Enter sends, Shift+Enter adds a new line"),
           required: true, rows: 2,
           data: { composer_target: "input", action: "keydown->composer#keydown" } %>
     <%= render "conversations/turn_status", conversation: conversation %>

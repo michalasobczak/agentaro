@@ -28,6 +28,8 @@
             <div class="tree-project">
               <button type="button" class="caret" data-action="collapse#toggle" aria-label="Collapse/expand project">▾</button>
               <%= link_to p.name, project_path(p), class: "tree-name" %>
+              <%= button_to "#", conversations_path, params: { channel: 1, conversation: { project_id: p.id } },
+                    class: "tree-add", title: "New channel with all CLIs in #{p.name}" %>
               <%= button_to "+", conversations_path, params: { conversation: { project_id: p.id } },
                     class: "tree-add", title: "New conversation in #{p.name}" %>
               <%= render "projects/menu", project: p %>
@@ -36,7 +38,7 @@
               <% conversations.first(8).each do |c| %>
                 <div class="tree-conv-row">
                   <%= link_to c.display_title, conversation_path(c), id: dom_id(c, :nav),
-                        class: ["tree-conv", ("active" if c.id == @conversation&.id)] %>
+                        class: ["tree-conv", ("active" if c.id == @conversation&.id), ("channel" if c.channel?)] %>
                   <%= render "conversations/menu", conversation: c %>
                 </div>
               <% end %>

@@ -38,7 +38,7 @@ class ConversationTurn
   # only if the same pid is still registered for this turn.
   def self.interrupt(assistant_id, pid)
     begin
-      Process.kill("INT", pid)
+      Process.kill("INT", -pid) # the CLI process group (Cli::Base)
     rescue Errno::ESRCH, Errno::EPERM
       return
     end
@@ -46,7 +46,7 @@ class ConversationTurn
       sleep STOP_GRACE
       if running_pid(assistant_id) == pid
         begin
-          Process.kill("TERM", pid)
+          Process.kill("TERM", -pid)
         rescue Errno::ESRCH, Errno::EPERM
           nil
         end

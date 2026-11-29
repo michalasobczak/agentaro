@@ -18,7 +18,7 @@ gems, run.
 | Codex adapter | done |
 | Themes (7, each light and dark) and light/dark/auto mode | done |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
-| Discussion mode (several CLIs in one natural thread) + cross-analysis | specified in SPEC 001, not built |
+| Discussion channels (all CLIs in one natural thread, race for the floor) + cross-analysis | done |
 
 ## Requirements
 
@@ -61,6 +61,13 @@ bin/rails test
   A conversation is titled after its first message; rename it from the "⋯" menu.
 - **Chat** — Enter sends, Shift+Enter adds a new line. Answers stream live and are rendered
   as Markdown. Tool calls appear as collapsible blocks with their arguments and results.
+- **Discussion channels** — "#" next to a project creates a channel with every enabled CLI. After
+  each message all participants decide in parallel whether to speak; the first to start real text
+  takes the floor and streams, the others are stopped (`PASS` = nothing to add). At most 2
+  statements in a row per participant and 30 since your last message. Your message interrupts
+  whatever runs; `@claude`, `@codex`, `@opencode` give one participant the floor directly.
+  The participant bar shows each one's state and lets you change models, add or remove CLIs;
+  "Analyze" writes a cross-analysis (agreement, contradictions, open points with `#n` references).
 - **Appearance** — "Appearance" in the sidebar footer: themes default, hacker, manager, dev,
   night, black and solarized, each with a light and a dark variant, and the mode light, dark or
   auto (follows the OS, also live). Applied at once, remembered in cookies, rendered on first paint.
@@ -153,3 +160,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [006](specs/006-opencode-and-model-switching.md) | OpenCode adapter, choosing/switching CLI and model | closed |
 | [007](specs/007-codex-adapter.md) | Codex adapter | closed |
 | [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed |
+| [009](specs/009-discussion-channel.md) | Discussion channel with all models | closed |

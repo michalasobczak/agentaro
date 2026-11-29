@@ -7,16 +7,20 @@
       <div class="meta">
         <%= @conversation.project.group.name %> / <%= link_to @conversation.project.name, project_path(@conversation.project) %>
         · permissions: <code><%= @conversation.project.permission_mode %></code>
+        <% if @conversation.channel? %>· channel — the first to start speaking takes the floor<% end %>
       </div>
     </div>
     <div class="chat-head-actions">
-      <%= render "conversations/switcher", conversation: @conversation unless @conversation.archived? %>
+      <% unless @conversation.archived? %>
+        <%= render(@conversation.channel? ? "channels/analyze" : "conversations/switcher", conversation: @conversation) %>
+      <% end %>
       <%= render "conversations/menu", conversation: @conversation %>
     </div>
   </header>
+  <%= render "channels/participants", conversation: @conversation if @conversation.channel? %>
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>
-      <p class="empty" id="empty-thread">Write something below to get started.</p>
+      <p class="empty" id="empty-thread"><%= @conversation.channel? ? "Ask the channel something — every participant decides whether to speak. Address one with @#{@conversation.participants.map(&:handle).join(', @')}." : "Write something below to get started." %></p>
     <% end %>
     <%= render partial: "messages/message", collection: @conversation.messages, as: :message %>
   </div>

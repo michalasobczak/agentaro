@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
     t.integer "last_seen_message_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "draft_discarded", default: false, null: false
     t.index ["conversation_id", "provider_key"], name: "index_cli_sessions_on_conversation_id_and_provider_key", unique: true
     t.index ["conversation_id"], name: "index_cli_sessions_on_conversation_id"
   end
@@ -66,7 +67,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
     t.datetime "updated_at", null: false
     t.string "status", default: "ok", null: false
     t.string "model"
+    t.string "kind"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+  end
+
+  create_table "participants", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.string "provider_key", null: false
+    t.string "model"
+    t.integer "position", default: 0, null: false
+    t.string "state", default: "idle", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "provider_key"], name: "index_participants_on_conversation_id_and_provider_key", unique: true
+    t.index ["conversation_id"], name: "index_participants_on_conversation_id"
   end
 
   create_table "projects", force: :cascade do |t|
@@ -101,6 +115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
   add_foreign_key "cli_sessions", "conversations"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations"
+  add_foreign_key "participants", "conversations"
   add_foreign_key "projects", "groups"
   add_foreign_key "tool_calls", "messages"
 end

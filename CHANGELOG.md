@@ -5,6 +5,12 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **Discussion channels (SPEC 009)** — channel conversations with all CLIs as participants;
+  race for the floor (parallel turns, first real text wins and streams, others stopped, `PASS` to
+  skip); limits of 2 consecutive and 30 statements since the owner's message; owner messages
+  interrupt and restart the race; `@mentions` give the floor directly; participant bar with live
+  states, models, add/remove; author colors and `#n` numbers; cross-analysis on demand.
+  Verified end to end with Claude Code, Codex and OpenCode.
 - **Themes (SPEC 008)** — default, hacker, manager, dev, night, black, solarized, each light
   and dark; mode light/dark/auto (auto follows the OS live); selector with swatches in the sidebar
   footer; choice in cookies and rendered on `<html>` for first paint; all colors, fonts, radii and
@@ -59,6 +65,8 @@ What was actually built. Intent and scope live in `specs/`.
 - The adapter forces UTF-8 on CLI pipes, independent of the server locale.
 
 ### Fixed
+- Stop reaches the whole CLI process group: CLIs started through a wrapper script (the Codex
+  launcher is a shell script) are really stopped, in conversations and in channels.
 - Collapsing/expanding in the sidebar is saved even when navigating away right after the click.
 - CLI failures now show the CLI's own message (e.g. "Failed to authenticate") instead of a bare
   `exit 1`.
