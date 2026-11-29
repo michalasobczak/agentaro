@@ -10,6 +10,7 @@ export default class extends Controller {
     const collapsed = this.element.classList.toggle("collapsed")
     fetch(this.urlValue, {
       method: "PATCH",
+      keepalive: true, // survives navigating away right after the click
       headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content },
       body: new URLSearchParams({ collapsed: String(collapsed) })
     })

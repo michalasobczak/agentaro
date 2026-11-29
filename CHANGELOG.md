@@ -5,6 +5,13 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **OpenCode and model switching (SPEC 006)** — OpenCode adapter (`opencode run --format json`,
+  prompt via stdin, `-m` model, `-s` resume, `--auto` with `bypassPermissions`); CLI selector and
+  model field in the conversation header with suggestions from `opencode models` (cached 10 min);
+  one CLI session per (conversation, CLI); catch-up transcript of the messages a CLI has not seen;
+  every answer labelled with its CLI and model; a thread note on each switch; "+" reuses the CLI
+  and model of the latest conversation in the project. Default OpenCode model:
+  `opencode-go/deepseek-v4.1-flash`. Verified end to end: Claude -> OpenCode -> Claude kept the context.
 - **Project language** — UI, specifications, README, changelog, code comments and tests are in
   English. Test fixtures recorded from the real Claude CLI keep the model's original output.
 - **Organizing (SPEC 003)** — collapsible groups and projects (state stored in the database;
@@ -42,6 +49,7 @@ What was actually built. Intent and scope live in `specs/`.
 - The adapter forces UTF-8 on CLI pipes, independent of the server locale.
 
 ### Fixed
+- Collapsing/expanding in the sidebar is saved even when navigating away right after the click.
 - CLI failures now show the CLI's own message (e.g. "Failed to authenticate") instead of a bare
   `exit 1`.
 - Orphaned answers left "pending" by a server restart are marked as interrupted on boot; queued

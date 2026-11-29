@@ -1,7 +1,7 @@
 # Agentaro
 
 A local web UI for frontier AI coding CLIs. Agentaro wraps the CLIs you already have
-installed (Claude Code today; OpenCode and Codex next) behind one interface with
+installed (Claude Code and OpenCode today; Codex next) behind one interface with
 groups and projects, a Claude-like single-model chat, and — later — a multi-model
 discussion mode with on-demand cross-analysis.
 
@@ -14,15 +14,15 @@ gems, run.
 |---|---|
 | Single-model chat with Claude Code (streaming, tools, sessions, Stop) | done |
 | Groups & projects (collapse, drag & drop order, archive, delete) | done |
-| OpenCode adapter | next |
-| Codex adapter | after OpenCode |
+| OpenCode adapter, choosing/switching CLI and model per conversation | done |
+| Codex adapter | next |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
 | Discussion mode (several CLIs in one natural thread) + cross-analysis | specified in SPEC 001, not built |
 
 ## Requirements
 
 - macOS or Linux, Ruby 3.4, SQLite 3
-- At least one supported CLI on `PATH` and logged in. For Claude Code:
+- At least one supported CLI on `PATH` and logged in (Claude Code and/or OpenCode). For Claude Code:
 
   ```bash
   claude auth status
@@ -30,6 +30,8 @@ gems, run.
 
   must report `"loggedIn": true`. If it does not, run `claude` once in a terminal and use `/login`.
   Note: the Claude desktop app has its own sign-in; it does not log in the standalone CLI.
+  For OpenCode, check that the model you want answers: `opencode run -m opencode-go/deepseek-v4.1-flash "say ok"`.
+  `opencode models` lists the whole catalog, including models your account cannot use.
 
 ## Getting started
 
@@ -55,6 +57,12 @@ bin/rails test
   A conversation is titled after its first message; rename it from the "⋯" menu.
 - **Chat** — Enter sends, Shift+Enter adds a new line. Answers stream live and are rendered
   as Markdown. Tool calls appear as collapsible blocks with their arguments and results.
+- **Choosing the CLI and model** — the conversation header has a CLI selector and a model field
+  (with suggestions). A change applies from the next turn and leaves a note in the thread; every
+  answer is labelled with the CLI and model that wrote it. Switching keeps context: a CLI that
+  missed part of the thread receives it first as a transcript labelled by author, and each CLI
+  resumes its own session when you come back to it. "+" reuses the CLI and model of the most
+  recent conversation in the project.
 - **Typing while the model answers** — always allowed. Your message appears immediately,
   marked "waiting", and is delivered to the model as the next turn. Several waiting messages
   are delivered together.
@@ -88,27 +96,29 @@ configuration, not something Agentaro adds.
 Browser ──HTTP──▶ Rails controllers ──▶ ConversationTurn.start   (stores the message)
    ▲                                         │
    │ Turbo Streams (Action Cable)            ▼ ConversationTurnJob (in-process :async queue)
-   └──────── broadcasts ◀── ConversationTurn#run ──▶ Cli::Registry ──▶ Cli::ClaudeCode
+   └──────── broadcasts ◀── ConversationTurn#run ──▶ Cli::Registry ──▶ Cli::ClaudeCode / Cli::OpenCode
                                                                          │ spawns
                                                                          ▼
-                                                   claude -p --output-format stream-json …
+                                                   claude -p --output-format stream-json …  |  opencode run --format json …
 ```
 
 - **Adapters** (`app/adapters/cli/`) — one class per CLI behind a shared contract
   (`Cli::Base#stream`). An adapter spawns the CLI without a shell (argv array, prompt via
-  stdin), parses its native event stream and yields normalized events (`:text_delta`,
-  `:text`, `:tool_call`, `:tool_result`, `:tool_denied`, `:done`). Adapters never touch the
+  stdin), parses its native event stream and yields normalized events (`:session`, `:text_delta`,
+  `:text`, `:tool_call`, `:tool_result`, `:tool_denied`, `:done`). Capability flags
+  (`streams_deltas?`, `reports_denials?`, `assigns_session_id?`) describe what a CLI can do;
+  OpenCode, for example, sends whole text blocks instead of token deltas. Adapters never touch the
   database. Adding a CLI means writing an adapter and passing the shared contract tests in
   `test/adapters/cli_contract.rb`.
 - **Turns** (`app/services/conversation_turn.rb`) — `start` stores the user message (or
   queues it while a turn is running); `run` executes the CLI in a job, persists text and tool
-  calls, broadcasts updates, and then starts a turn for queued messages. The first turn of a
-  conversation starts a CLI session with `--session-id`; later turns use `--resume`.
+  calls, broadcasts updates, and then starts a turn for queued messages. Each (conversation, CLI) pair has its own CLI session in `cli_sessions` with the id of the
+  last message that CLI has seen; newer messages go to it as a catch-up transcript.
 - **Stop** — running turns are tracked in an in-process registry (pid per turn); Stop sends
   SIGINT, then SIGTERM after 3 s. This assumes a single server process.
 - **Data** — SQLite. Groups → projects → conversations → messages → tool calls. Groups and
-  projects carry `position`, `collapsed` and `archived_at`; conversations carry
-  `archived_at` and `cli_session_id`.
+  projects carry `position`, `collapsed` and `archived_at`; conversations carry the
+  current CLI and model and `archived_at`; answers carry their author (CLI and model).
 - **Frontend** — server-rendered ERB, Turbo + Stimulus via importmap; SortableJS is vendored
   in `vendor/javascript` so the app works offline.
 
@@ -133,3 +143,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [003](specs/003-organize-groups-projects.md) | Organizing groups, projects and conversations | closed |
 | [004](specs/004-markdown-and-stop.md) | Markdown, Stop, path completion | closed |
 | [005](specs/005-conversation-flow.md) | One-click conversations, typing while answering, full permissions | closed |
+| [006](specs/006-opencode-and-model-switching.md) | OpenCode adapter, choosing/switching CLI and model | closed |
