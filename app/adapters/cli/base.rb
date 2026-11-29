@@ -1,5 +1,5 @@
 module Cli
-  # Wspolny kontrakt dla wszystkich adapterow CLI (SPEC 001 G4, SPEC 002).
+  # Wspolny kontrakt dla wszystkich adapterow CLI (SPEC 001 G4, SPEC 002, SPEC 004).
   #
   # Adapter uruchamia proces CLI i tlumaczy jego natywne zdarzenia na
   # znormalizowane Cli::Base::Event. Adapter NIGDY nie zapisuje do bazy.
@@ -30,9 +30,11 @@ module Cli
     # resume          - true: kontynuuj istniejaca sesje, false: zacznij nowa o tym id
     # permission_mode - tryb uprawnien narzedzi
     # system_prompt   - dodatkowe instrukcje projektu
+    # on_spawn        - wywolywane z pid procesu CLI zaraz po jego uruchomieniu (przerwanie, SPEC 004)
     #
     # Rzuca Cli::Base::Error przy bledzie procesu, bledzie CLI lub timeoucie.
-    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil, &block)
+    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil,
+               on_spawn: nil, &block)
       raise NotImplementedError, "#{self.class} musi zaimplementowac #stream"
     end
   end

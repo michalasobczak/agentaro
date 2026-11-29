@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   resources :groups, except: :show
   resources :projects, except: %i[index show]
   resources :conversations, only: %i[index new create show] do
+    post :stop, on: :member
     resources :messages, only: :create
   end
   get "up" => "rails/health#show", as: :rails_health_check

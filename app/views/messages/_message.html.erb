@@ -3,7 +3,11 @@
             data: (message.pending? ? { controller: "pending" } : {}) do %>
   <div class="role"><%= message.role == "user" ? "Ty" : message.conversation.provider_key %></div>
   <% if message.content.present? %>
-    <div class="content"><%= message.content %></div>
+    <% if message.role == "assistant" %>
+      <div class="content markdown"><%= markdown(message.content) %></div>
+    <% else %>
+      <div class="content"><%= message.content %></div>
+    <% end %>
   <% end %>
   <% message.tool_calls.each do |tc| %>
     <details class="tool">

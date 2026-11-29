@@ -80,6 +80,13 @@ module CliContract
     assert_equal "Pisz po polsku", rec["argv"][rec["argv"].index("--append-system-prompt") + 1]
   end
 
+  def test_on_spawn_receives_pid_of_running_process
+    pids = []
+    collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript, on_spawn: ->(pid) { pids << pid })
+    assert_equal 1, pids.size
+    assert_kind_of Integer, pids.first
+  end
+
   def test_adapter_does_not_write_to_database
     before = [Message.count, ToolCall.count, Conversation.count]
     collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)

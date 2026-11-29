@@ -33,6 +33,15 @@ class ConversationsController < ApplicationController
     @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
   end
 
+  # SPEC 004: przerwanie trwajacej odpowiedzi. Bez trwajacej odpowiedzi nic nie robi.
+  def stop
+    conversation = Conversation.find(params[:id])
+    if (assistant = conversation.messages.pending.last)
+      ConversationTurn.cancel(assistant.id)
+    end
+    head :no_content
+  end
+
   private
 
   def load_form_data

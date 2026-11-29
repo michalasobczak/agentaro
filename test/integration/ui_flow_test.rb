@@ -48,6 +48,33 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     assert_match(/Model jeszcze odpowiada/, response.body)
   end
 
+  test "busy composer shows Stop and stop endpoint cancels the pending turn" do
+    project = Project.create!(group: Group.create!(name: "G"), name: "P", working_dir: Rails.root.to_s)
+    conversation = Conversation.create!(project: project, mode: "single", provider_key: "claude_code")
+
+    post stop_conversation_path(conversation)
+    assert_response :no_content
+
+    _user, assistant = ConversationTurn.start(conversation, "hej")
+    get conversation_path(conversation)
+    assert_select "#composer button.stop[formaction=?]", stop_conversation_path(conversation)
+
+    post stop_conversation_path(conversation)
+    assert_response :no_content
+    ConversationTurn.new(assistant).run
+    assert_equal ConversationTurn::STOPPED_NOTE, assistant.reload.content
+  end
+
+  test "assistant markdown is rendered, user text is not" do
+    project = Project.create!(group: Group.create!(name: "G"), name: "P", working_dir: Rails.root.to_s)
+    conversation = Conversation.create!(project: project, mode: "single", provider_key: "claude_code")
+    conversation.messages.create!(role: "user", content: "**nie pogrubiaj**")
+    conversation.messages.create!(role: "assistant", content: "**pogrubione**")
+    get conversation_path(conversation)
+    assert_select ".msg.assistant .markdown strong", "pogrubione"
+    assert_select ".msg.user .content", "**nie pogrubiaj**"
+  end
+
   test "invalid project shows errors" do
     group = Group.create!(name: "G")
     post projects_path, params: { project: { group_id: group.id, name: "X", working_dir: "/nie/ma/takiego",

@@ -80,6 +80,43 @@ class ConversationTurnTest < ActiveSupport::TestCase
     assert_raises(ConversationTurn::Invalid) { ConversationTurn.start(@conversation, "   ") }
   end
 
+  # SPEC 004 S3: Stop w trakcie odpowiedzi konczy proces CLI i zachowuje dotychczasowy tekst.
+  test "cancel during a running turn stops the CLI and keeps partial text" do
+    _user, assistant = ConversationTurn.start(@conversation, "dlugo")
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    worker = Thread.new do
+      with_fake_env(FAKE_TRANSCRIPT: @tool_turn, FAKE_TAIL_DELAY: 30) do
+        ConversationTurn.new(assistant).run
+      end
+    end
+
+    50.times { break if ConversationTurn.running_pid(assistant.id); sleep 0.1 }
+    assert ConversationTurn.running_pid(assistant.id), "CLI nie wystartowało"
+    sleep 0.5 # niech przyjdzie czesc tekstu
+    ConversationTurn.cancel(assistant.id)
+    assert worker.join(10), "tura nie zakończyła się po Stop"
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+    assistant.reload
+    assert_equal "ok", assistant.status
+    assert assistant.content.end_with?(ConversationTurn::STOPPED_NOTE)
+    assert_includes assistant.content, "Polecenie `date`"
+    assert_operator elapsed, :<, 10
+    assert_nil ConversationTurn.running_pid(assistant.id)
+  end
+
+  # SPEC 004 S4: Stop zanim job wystartowal - CLI w ogole nie jest uruchamiane.
+  test "cancel before the job starts finishes without spawning the CLI" do
+    _user, assistant = ConversationTurn.start(@conversation, "hej")
+    ConversationTurn.cancel(assistant.id)
+    with_fake_env(FAKE_TRANSCRIPT: @tool_turn, FAKE_RECORD: @record.path) do
+      ConversationTurn.new(assistant).run
+    end
+    assert_equal ConversationTurn::STOPPED_NOTE, assistant.reload.content
+    assert_equal "ok", assistant.status
+    assert_empty File.read(@record.path)
+  end
+
   # SPEC 002 S1: tekst pojawia sie w UI zanim CLI skonczy proces.
   test "partial text is broadcast before the CLI process finishes" do
     seen = []

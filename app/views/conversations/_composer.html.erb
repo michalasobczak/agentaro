@@ -1,11 +1,17 @@
 <% busy = conversation.busy? %>
 <div id="composer" class="composer">
   <% if local_assigns[:error] %><div class="flash alert"><%= error %></div><% end %>
-  <%= form_with url: conversation_messages_path(conversation), method: :post, data: { controller: "composer" } do %>
+  <%= form_with url: conversation_messages_path(conversation), method: :post,
+                data: { controller: "composer", action: "keydown@window->composer#escape" } do %>
     <%= text_area_tag :content, nil,
-          placeholder: busy ? "Model odpowiada…" : "Napisz wiadomość — Enter wysyła, Shift+Enter nowa linia",
+          placeholder: busy ? "Model odpowiada… (Esc przerywa)" : "Napisz wiadomość — Enter wysyła, Shift+Enter nowa linia",
           required: true, disabled: busy, rows: 2,
           data: { composer_target: "input", action: "keydown->composer#keydown" } %>
-    <button type="submit" <%= "disabled" if busy %>>Wyślij</button>
+    <% if busy %>
+      <button type="submit" class="stop" formaction="<%= stop_conversation_path(conversation) %>"
+              formmethod="post" formnovalidate data-composer-target="stop" title="Przerwij (Esc)">Stop</button>
+    <% else %>
+      <button type="submit">Wyślij</button>
+    <% end %>
   <% end %>
 </div>

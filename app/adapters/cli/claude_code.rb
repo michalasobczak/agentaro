@@ -6,7 +6,8 @@ module Cli
   # Adapter referencyjny: Claude Code (`claude -p --output-format stream-json`).
   # Format zdarzen potwierdzony na prawdziwym CLI (test/fixtures/files/claude_*.jsonl).
   class ClaudeCode < Base
-    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil, &block)
+    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil,
+               on_spawn: nil, &block)
       @last_error = nil
       argv = build_argv(session_id:, resume:, permission_mode:, system_prompt:)
 
@@ -18,6 +19,7 @@ module Cli
         stdin.close
         err_reader = Thread.new { stderr.read }
         pid = wait.pid
+        on_spawn&.call(pid)
 
         begin
           Timeout.timeout(timeout) do

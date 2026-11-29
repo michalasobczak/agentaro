@@ -9,6 +9,48 @@ class ConversationTurn
   class Busy < StandardError; end
 
   BROADCAST_INTERVAL = 0.1 # s, ogranicza czestotliwosc broadcastow fragmentow tekstu
+  STOP_GRACE = 3           # s miedzy SIGINT a SIGTERM przy przerwaniu (SPEC 004)
+  STOPPED_NOTE = "⏹ Przerwano."
+
+  # Rejestr trwajacych tur w pamieci procesu: assistant_id => { pid:, cancelled: }.
+  # Wystarcza dla jednego procesu serwera (Puma bez workerow) - zob. SPEC 004, poza zakresem.
+  REGISTRY = {}
+  REGISTRY_LOCK = Mutex.new
+
+  # Przerywa ture. Dziala tez, gdy job jeszcze nie wystartowal: znacznik zostaje
+  # w rejestrze, a run konczy sie bez uruchamiania CLI.
+  def self.cancel(assistant_id)
+    pid = REGISTRY_LOCK.synchronize do
+      entry = (REGISTRY[assistant_id] ||= { pid: nil, cancelled: false })
+      entry[:cancelled] = true
+      entry[:pid]
+    end
+    interrupt(assistant_id, pid) if pid
+  end
+
+  def self.running_pid(assistant_id)
+    REGISTRY_LOCK.synchronize { REGISTRY.dig(assistant_id, :pid) }
+  end
+
+  # SIGINT (jak Ctrl+C, CLI moze zapisac sesje), po STOP_GRACE SIGTERM - tylko jesli
+  # ten sam pid nadal jest zarejestrowany dla tej tury.
+  def self.interrupt(assistant_id, pid)
+    begin
+      Process.kill("INT", pid)
+    rescue Errno::ESRCH, Errno::EPERM
+      return
+    end
+    Thread.new do
+      sleep STOP_GRACE
+      if running_pid(assistant_id) == pid
+        begin
+          Process.kill("TERM", pid)
+        rescue Errno::ESRCH, Errno::EPERM
+          nil
+        end
+      end
+    end
+  end
 
   def self.start(conversation, content)
     content = content.to_s.strip
@@ -39,6 +81,9 @@ class ConversationTurn
   end
 
   def run
+    register
+    return finish_stopped if cancelled?
+
     project = @conversation.project
     session_id = @conversation.cli_session_id
     resume = session_id.present?
@@ -48,17 +93,19 @@ class ConversationTurn
     adapter.stream(prompt: prompt, cwd: project.working_dir,
                    session_id: session_id, resume: resume,
                    permission_mode: project.permission_mode,
-                   system_prompt: project.shared_instructions) { |event| handle(event) }
+                   system_prompt: project.shared_instructions,
+                   on_spawn: ->(pid) { spawned(pid) }) { |event| handle(event) }
 
     @assistant.content = @committed.presence || "(brak odpowiedzi)"
     @assistant.status = "ok"
     @assistant
   rescue Cli::Base::Error => e
-    fail_with("Błąd CLI: #{e.message}")
+    cancelled? ? finish_stopped : fail_with("Błąd CLI: #{e.message}")
   rescue StandardError => e
     Rails.logger.error("[ConversationTurn] #{e.class}: #{e.message}\n#{e.backtrace&.first(10)&.join("\n")}")
     fail_with("Błąd aplikacji: #{e.class}: #{e.message}")
   ensure
+    unregister
     # Sesja CLI istnieje dopiero, gdy CLI faktycznie cos wyprodukowalo.
     if !resume && @got_output && session_id
       @conversation.update_column(:cli_session_id, session_id)
@@ -72,6 +119,34 @@ class ConversationTurn
 
   def prompt
     @conversation.messages.where(role: "user").where("id < ?", @assistant.id).last&.content.to_s
+  end
+
+  def register
+    REGISTRY_LOCK.synchronize { REGISTRY[@assistant.id] ||= { pid: nil, cancelled: false } }
+  end
+
+  def unregister
+    REGISTRY_LOCK.synchronize { REGISTRY.delete(@assistant.id) }
+  end
+
+  def cancelled?
+    REGISTRY_LOCK.synchronize { REGISTRY.dig(@assistant.id, :cancelled) } || false
+  end
+
+  # Stop mogl przyjsc miedzy sprawdzeniem cancelled? a uruchomieniem procesu.
+  def spawned(pid)
+    stop_now = REGISTRY_LOCK.synchronize do
+      entry = (REGISTRY[@assistant.id] ||= { pid: nil, cancelled: false })
+      entry[:pid] = pid
+      entry[:cancelled]
+    end
+    self.class.interrupt(@assistant.id, pid) if stop_now
+  end
+
+  def finish_stopped
+    @assistant.content = [display_text.presence, STOPPED_NOTE].compact.join("\n\n")
+    @assistant.status = "ok"
+    @assistant
   end
 
   def fail_with(text)
