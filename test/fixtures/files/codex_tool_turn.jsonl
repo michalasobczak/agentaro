@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a22812-b102-7cb0-8afc-237f4548b3c3"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll run `date` and include the output.\n"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc date","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc date","aggregated_output":"Sun Nov 29 17:10:48 CET 2026\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"`date` returned `Sun Nov 29 17:10:48 CET 2026`, and I’ll remember ZEBRA."}}
+{"type":"turn.completed","usage":{"input_tokens":35075,"cached_input_tokens":24448,"cache_write_input_tokens":0,"output_tokens":270,"reasoning_output_tokens":185}}

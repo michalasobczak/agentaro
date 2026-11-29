@@ -1,7 +1,7 @@
 # Agentaro
 
 A local web UI for frontier AI coding CLIs. Agentaro wraps the CLIs you already have
-installed (Claude Code and OpenCode today; Codex next) behind one interface with
+installed (Claude Code, OpenCode and Codex) behind one interface with
 groups and projects, a Claude-like single-model chat, and — later — a multi-model
 discussion mode with on-demand cross-analysis.
 
@@ -15,14 +15,14 @@ gems, run.
 | Single-model chat with Claude Code (streaming, tools, sessions, Stop) | done |
 | Groups & projects (collapse, drag & drop order, archive, delete) | done |
 | OpenCode adapter, choosing/switching CLI and model per conversation | done |
-| Codex adapter | next |
+| Codex adapter | done |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
 | Discussion mode (several CLIs in one natural thread) + cross-analysis | specified in SPEC 001, not built |
 
 ## Requirements
 
 - macOS or Linux, Ruby 3.4, SQLite 3
-- At least one supported CLI on `PATH` and logged in (Claude Code and/or OpenCode). For Claude Code:
+- At least one supported CLI on `PATH` and logged in (Claude Code, OpenCode and/or Codex). For Claude Code:
 
   ```bash
   claude auth status
@@ -32,6 +32,9 @@ gems, run.
   Note: the Claude desktop app has its own sign-in; it does not log in the standalone CLI.
   For OpenCode, check that the model you want answers: `opencode run -m opencode-go/deepseek-v4.1-flash "say ok"`.
   `opencode models` lists the whole catalog, including models your account cannot use.
+  For Codex, the app uses `codex` from `PATH`, else the binary bundled with the ChatGPT app
+  (`/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`); check `codex login status`.
+  Model suggestions come from `~/.codex/models_cache.json`; with no model chosen Codex uses its own config.
 
 ## Getting started
 
@@ -96,10 +99,10 @@ configuration, not something Agentaro adds.
 Browser ──HTTP──▶ Rails controllers ──▶ ConversationTurn.start   (stores the message)
    ▲                                         │
    │ Turbo Streams (Action Cable)            ▼ ConversationTurnJob (in-process :async queue)
-   └──────── broadcasts ◀── ConversationTurn#run ──▶ Cli::Registry ──▶ Cli::ClaudeCode / Cli::OpenCode
+   └──────── broadcasts ◀── ConversationTurn#run ──▶ Cli::Registry ──▶ Cli::ClaudeCode / Cli::OpenCode / Cli::Codex
                                                                          │ spawns
                                                                          ▼
-                                                   claude -p --output-format stream-json …  |  opencode run --format json …
+                                                   claude -p --output-format stream-json …  |  opencode run --format json …  |  codex exec --json …
 ```
 
 - **Adapters** (`app/adapters/cli/`) — one class per CLI behind a shared contract
@@ -144,3 +147,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [004](specs/004-markdown-and-stop.md) | Markdown, Stop, path completion | closed |
 | [005](specs/005-conversation-flow.md) | One-click conversations, typing while answering, full permissions | closed |
 | [006](specs/006-opencode-and-model-switching.md) | OpenCode adapter, choosing/switching CLI and model | closed |
+| [007](specs/007-codex-adapter.md) | Codex adapter | closed |

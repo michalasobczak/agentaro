@@ -5,6 +5,12 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **Codex adapter (SPEC 007)** — `codex exec --json --skip-git-repo-check`, prompt via stdin,
+  `-m` model, `resume <thread_id>`; permission modes map to the Codex sandbox (`bypassPermissions` ->
+  `--dangerously-bypass-approvals-and-sandbox`, `plan` -> read-only, others -> workspace-write);
+  shell commands and file changes shown as tool calls; Codex's own error message shown on failure;
+  model suggestions from `~/.codex/models_cache.json`; binary from `PATH` or the ChatGPT app.
+  Verified end to end: Claude -> Codex -> OpenCode -> Codex kept the context and resumed Codex's thread.
 - **OpenCode and model switching (SPEC 006)** — OpenCode adapter (`opencode run --format json`,
   prompt via stdin, `-m` model, `-s` resume, `--auto` with `bypassPermissions`); CLI selector and
   model field in the conversation header with suggestions from `opencode models` (cached 10 min);

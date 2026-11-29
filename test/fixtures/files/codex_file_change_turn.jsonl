@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a22813-6a33-7b72-9d99-2ce8533f24a5"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll create x.txt containing hi.\n"}}
+{"type":"item.started","item":{"id":"item_1","type":"file_change","changes":[{"path":"/work/project/x.txt","kind":"add"}],"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"file_change","changes":[{"path":"/work/project/x.txt","kind":"add"}],"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"done"}}
+{"type":"turn.completed","usage":{"input_tokens":36099,"cached_input_tokens":24960,"cache_write_input_tokens":0,"output_tokens":112,"reasoning_output_tokens":0}}
