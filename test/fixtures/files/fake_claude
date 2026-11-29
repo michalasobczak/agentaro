@@ -6,12 +6,19 @@
 #   FAKE_RECORD      - file where {argv, stdin} is appended as JSON
 #   FAKE_TAIL_DELAY  - seconds of delay before the last line (streaming test)
 #   FAKE_FIRST_DELAY - seconds of delay before the first line (who takes the floor first)
+#   FAKE_STDERR_FIRST - text written to stderr right away (before stdout)
+#   FAKE_HANG        - seconds to hang after FAKE_STDERR_FIRST (a CLI that never finishes)
 require "json"
 stdin = $stdin.read.force_encoding(Encoding::UTF_8)
 if (rec = ENV["FAKE_RECORD"])
   File.open(rec, "a") { |f| f.puts JSON.generate("argv" => ARGV.map { |a| a.dup.force_encoding(Encoding::UTF_8) }, "stdin" => stdin,
                               "cwd" => Dir.pwd, "pwd" => ENV["PWD"]) }
 end
+if ENV["FAKE_STDERR_FIRST"]
+  $stderr.puts ENV["FAKE_STDERR_FIRST"]
+  $stderr.flush
+end
+sleep ENV["FAKE_HANG"].to_f if ENV["FAKE_HANG"]
 lines = (path = ENV["FAKE_TRANSCRIPT"]) && File.exist?(path) ? File.readlines(path) : []
 delay = ENV["FAKE_TAIL_DELAY"].to_f
 sleep ENV["FAKE_FIRST_DELAY"].to_f if ENV["FAKE_FIRST_DELAY"]

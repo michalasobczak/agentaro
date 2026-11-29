@@ -36,7 +36,9 @@ module Cli
 
     def stream(prompt:, cwd:, session_id: nil, resume: false, model: nil, permission_mode: nil,
                system_prompt: nil, on_spawn: nil, &block)
-      argv = [command, "run", "--format", "json"]
+      # Error logs on stderr: a provider error (e.g. a usage limit) appears only there, while
+      # `opencode run` itself keeps waiting with no output (seen with OpenCode Go, 1.18.23).
+      argv = [command, "run", "--format", "json", "--print-logs", "--log-level", "ERROR"]
       argv += ["-m", model] if model.present?
       argv += ["-s", session_id] if resume && session_id.present?
       argv << "--auto" if permission_mode == "bypassPermissions"
@@ -51,6 +53,16 @@ module Cli
     end
 
     private
+
+    # The main agent's model call failed (not the side call that writes the session title).
+    def fatal_stderr(line)
+      return unless line.include?("level=ERROR") && line.include?('message="stream error"')
+      return if line.include?("small=true")
+      raw = line[/error\.error="((?:[^"\\]|\\.)*)/, 1].to_s
+      message = raw.gsub(/\bAI_\w+:\s*/, "").sub(/\AFailed after \d+ attempts\. Last error:\s*/, "")
+                   .sub(%r{\s*(?:at\s+)?https?://\S*.*\z}m, "").strip
+      message.presence || "model call failed"
+    end
 
     def parse(line, &block)
       data = JSON.parse(line) rescue nil

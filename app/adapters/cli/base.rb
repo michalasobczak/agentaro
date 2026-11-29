@@ -54,6 +54,9 @@ module Cli
 
     private
 
+    # A stderr line that means the turn has failed for good: returns the message to show, or nil.
+    def fatal_stderr(_line) = nil
+
     # Spawns argv (no shell), writes the prompt to stdin and yields stdout lines.
     # Raises Error with the CLI's own message (@last_error) or stderr on failure.
     def run_process(argv, prompt:, cwd:, on_spawn:)
@@ -68,8 +71,20 @@ module Cli
         stderr.set_encoding(Encoding::UTF_8)
         stdin.write(prompt.to_s.encode(Encoding::UTF_8))
         stdin.close
-        err_reader = Thread.new { stderr.read }
         pid = wait.pid
+        @fatal = nil
+        # stderr line by line: an adapter may recognise a fatal error there (fatal_stderr) for a
+        # CLI that reports it only in its log and then hangs (OpenCode at a usage limit).
+        err_reader = Thread.new do
+          collected = +""
+          stderr.each_line do |line|
+            collected << line
+            next if @fatal || !(message = fatal_stderr(line))
+            @fatal = message
+            Process.kill("TERM", -pid) rescue nil
+          end
+          collected
+        end
         on_spawn&.call(pid)
 
         begin
@@ -83,6 +98,7 @@ module Cli
 
         status = wait.value
         err = err_reader.value.to_s.strip
+        raise Error, @fatal if @fatal
         if !status.success? || @last_error
           detail = @last_error.presence || err.presence || "unknown error"
           raise Error, "exit #{status.exitstatus}: #{detail}"

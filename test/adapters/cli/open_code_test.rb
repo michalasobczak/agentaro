@@ -42,6 +42,32 @@ module Cli
       assert_equal "exit 1: User not found.", error.message
     end
 
+    LIMIT_LOG = 'timestamp=2026-11-29T21:43:49.080Z level=ERROR run=227accdc message="stream error" ' \
+                "providerID=opencode-go modelID=deepseek-v4.1-flash session.id=ses_1 small=false agent=build " \
+                'mode=primary error.error="AI_APICallError: OpenCode Go usage limit reached (weekly, resets in 2h 17m). ' \
+                'To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/org_x'
+
+    test "error logs are requested on stderr" do
+      assert_equal %w[--print-logs --log-level ERROR], recorded_call["argv"][3, 3]
+    end
+
+    # OpenCode logs a provider error (usage limit) and then hangs with no output.
+    test "a failed model call in the log ends the turn at once with its message" do
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      error = assert_raises(Cli::Base::Error) do
+        collect(build_adapter(FAKE), FAKE_STDERR_FIRST: LIMIT_LOG, FAKE_HANG: "30")
+      end
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
+      assert_equal "OpenCode Go usage limit reached (weekly, resets in 2h 17m). To keep going now, " \
+                   "turn on Extra Usage or upgrade to Go Plus", error.message
+    end
+
+    test "a failed title call does not end the turn" do
+      title = LIMIT_LOG.sub("small=false agent=build", "small=true agent=title")
+      events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript, FAKE_STDERR_FIRST: title)
+      assert_equal "ok", events.last.status
+    end
+
     test "tool call carries the bash command and its output" do
       events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
       call = events.find { |e| e.type == :tool_call }
