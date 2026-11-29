@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   resources :projects, except: :index, concerns: :organizable
   get "directories" => "directories#index", as: :directories
   get "archive" => "archive#index", as: :archive
+  get "providers/:key/models" => "providers#models", as: :provider_models
 
   resources :conversations, only: %i[index new create show update destroy] do
     member do

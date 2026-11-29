@@ -16,11 +16,21 @@ class ConversationsController < ApplicationController
   end
 
   # No form: "+" next to a project sends only project_id, the top button sends nothing
-  # (then the project of the current / most recently active conversation). Model = first enabled CLI.
+  # (then the project of the current / most recently active conversation). The CLI and model
+  # come from the most recently active conversation in that project, else the first enabled
+  # CLI (SPEC 006 decision 4).
   def create
     attrs = conversation_params.to_h
     attrs["project_id"] = default_project_id if attrs["project_id"].blank?
-    attrs["provider_key"] = @providers.first&.key if attrs["provider_key"].blank?
+    if attrs["provider_key"].blank?
+      last = Conversation.where(project_id: attrs["project_id"]).recent.first
+      if last && @providers.any? { |p| p.key == last.provider_key }
+        attrs["provider_key"] = last.provider_key
+        attrs["model"] ||= last.model
+      else
+        attrs["provider_key"] = @providers.first&.key
+      end
+    end
     if attrs["project_id"].blank?
       redirect_to(Group.exists? ? new_project_path : new_group_path,
                   notice: "Create a group and a project first.") and return
@@ -44,10 +54,18 @@ class ConversationsController < ApplicationController
     @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
   end
 
-  # SPEC 003: rename from the "⋯" menu.
+  # SPEC 003: rename from the "⋯" menu. SPEC 006: switch the CLI/model from the header.
   def update
-    title = params.dig(:conversation, :title).to_s.squish.truncate(120)
-    @conversation.update!(title: title.presence)
+    attrs = params.fetch(:conversation, {}).permit(:title, :provider_key, :model)
+    if attrs.key?(:title)
+      title = attrs[:title].to_s.squish.truncate(120)
+      @conversation.update!(title: title.presence)
+    end
+    return redirect_back_safely unless attrs.key?(:provider_key) || attrs.key?(:model)
+
+    provider = CliProvider.enabled.find_by(key: attrs[:provider_key].presence || @conversation.provider_key)
+    return redirect_back_safely(alert: "Unknown or disabled CLI.") unless provider
+    switch_to(provider, attrs.key?(:model) ? attrs[:model].to_s.strip.presence : provider.default_model)
     redirect_back_safely
   end
 
@@ -81,6 +99,18 @@ class ConversationsController < ApplicationController
 
   def set_conversation = @conversation = Conversation.find(params[:id])
 
+  # Applies from the next turn; earlier answers keep their author. The CLI remembers the
+  # model as its default, and the thread gets a note when it already has messages.
+  def switch_to(provider, model)
+    return if provider.key == @conversation.provider_key && model == @conversation.model
+    had_messages = @conversation.messages.exists?
+    @conversation.update!(provider_key: provider.key, model: model)
+    provider.update!(default_model: model) if model.present?
+    return unless had_messages
+    @conversation.messages.create!(role: "system",
+                                   content: "Switched to #{CliProvider.label(provider.key, @conversation.effective_model)}")
+  end
+
   def busy_message = "The model is still answering in this conversation — wait or stop the answer (Stop)."
 
   def load_form_data
@@ -90,7 +120,7 @@ class ConversationsController < ApplicationController
   end
 
   def conversation_params
-    params.fetch(:conversation, {}).permit(:project_id, :provider_key, :title)
+    params.fetch(:conversation, {}).permit(:project_id, :provider_key, :model, :title)
   end
 
   def default_project_id

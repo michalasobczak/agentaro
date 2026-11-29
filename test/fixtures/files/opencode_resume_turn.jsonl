@@ -1,0 +1,3 @@
+{"type":"step_start","sessionID":"ses_dd86bdb78ffemVD4Yjw1j27fAX","timestamp":1795960366746,"part":{"id":"prt_227946696001gY7eDejMvo12u6","type":"step-start"}}
+{"type":"text","sessionID":"ses_dd86bdb78ffemVD4Yjw1j27fAX","timestamp":1795960366799,"part":{"id":"prt_2279466bb001jtgUfOfjV5qE1b","type":"text","text":"You ran `date`."}}
+{"type":"step_finish","sessionID":"ses_dd86bdb78ffemVD4Yjw1j27fAX","timestamp":1795960366864,"part":{"id":"prt_22794670c001aZwxQ3qjk8230u","type":"step-finish"}}

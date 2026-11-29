@@ -1,10 +1,17 @@
-# Shared contract tests for every CLI adapter (SPEC 001 / 002, Contract gate).
-# The test class defines #build_adapter(command) and fixture paths:
-#   tool_transcript   - a turn with text, a tool call and its result
-#   denied_transcript - a turn with a tool denied by permissions
+# Shared contract tests for every CLI adapter (SPEC 001 / 002 / 006, Contract gate).
+# The test class defines:
+#   build_adapter(command)              - adapter instance running `command`
+#   tool_transcript                     - recorded turn with text, a tool call and its result
+#   denied_transcript                   - recorded turn with a denied tool (only if reports_denials?)
+#   assert_new_session_argv(argv, sid)  - how a new session is started
+#   assert_resume_argv(argv, sid)       - how a session is resumed
+#   assert_model_argv(argv, model)      - how the model is passed
+# Differences between CLIs are expressed only by the adapter's capability flags.
 # The command must behave like test/fixtures/files/fake_claude.
 module CliContract
   FAKE = Rails.root.join("test/fixtures/files/fake_claude").to_s
+
+  def adapter_class = build_adapter(FAKE).class
 
   # FAKE_* keys go to the fake CLI's ENV, the rest are adapter.stream options.
   def collect(adapter, **all)
@@ -25,12 +32,24 @@ module CliContract
     file&.close!
   end
 
-  def test_emits_text_deltas_full_text_and_done
+  def test_emits_full_text_and_done
     events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
-    assert events.any? { |e| e.type == :text_delta && e.text.present? }, "no :text_delta"
     assert events.any? { |e| e.type == :text && e.text.present? }, "no :text"
     assert_equal :done, events.last.type
     assert_equal "ok", events.last.status
+  end
+
+  def test_emits_text_deltas_when_supported
+    skip "#{adapter_class} does not stream deltas" unless adapter_class.streams_deltas?
+    events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
+    assert events.any? { |e| e.type == :text_delta && e.text.present? }, "no :text_delta"
+  end
+
+  def test_reports_the_session_id_used_by_the_cli
+    events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
+    sessions = events.select { |e| e.type == :session }
+    assert_equal 1, sessions.size
+    assert sessions.first.text.present?
   end
 
   def test_tool_call_and_result_are_linked_by_call_id
@@ -41,9 +60,11 @@ module CliContract
     assert_kind_of Hash, call.arguments
     assert_equal call.call_id, result.call_id
     assert_equal "ok", result.status
+    assert result.text.present?
   end
 
   def test_denied_tool_is_reported_with_call_id
+    skip "#{adapter_class} does not report denials" unless adapter_class.reports_denials?
     events = collect(build_adapter(FAKE), FAKE_TRANSCRIPT: denied_transcript)
     call = events.find { |e| e.type == :tool_call }
     denied = events.find { |e| e.type == :tool_denied }
@@ -64,20 +85,15 @@ module CliContract
     refute_includes rec["argv"], "--help is not a flag"
   end
 
-  def test_new_session_uses_session_id_and_resume_uses_resume
-    first = recorded_call(session_id: "abc-123", resume: false)
-    assert_equal "abc-123", first["argv"][first["argv"].index("--session-id") + 1]
-    refute_includes first["argv"], "--resume"
-
-    second = recorded_call(session_id: "abc-123", resume: true)
-    assert_equal "abc-123", second["argv"][second["argv"].index("--resume") + 1]
-    refute_includes second["argv"], "--session-id"
+  def test_new_session_and_resume_argv
+    assert_new_session_argv(recorded_call(session_id: "abc-123", resume: false)["argv"], "abc-123")
+    assert_resume_argv(recorded_call(session_id: "abc-123", resume: true)["argv"], "abc-123")
   end
 
-  def test_permission_mode_and_system_prompt_are_passed
-    rec = recorded_call(permission_mode: "acceptEdits", system_prompt: "Answer in English")
-    assert_equal "acceptEdits", rec["argv"][rec["argv"].index("--permission-mode") + 1]
-    assert_equal "Answer in English", rec["argv"][rec["argv"].index("--append-system-prompt") + 1]
+  def test_model_is_passed
+    assert_model_argv(recorded_call(model: "vendor/model-x")["argv"], "vendor/model-x")
+    rec = recorded_call
+    refute_includes rec["argv"], "vendor/model-x"
   end
 
   def test_on_spawn_receives_pid_of_running_process
@@ -92,4 +108,6 @@ module CliContract
     collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
     assert_equal before, [Message.count, ToolCall.count, Conversation.count]
   end
+
+  def argv_value(argv, flag) = argv[argv.index(flag) + 1]
 end

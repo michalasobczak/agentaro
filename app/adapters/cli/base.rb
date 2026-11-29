@@ -1,5 +1,9 @@
+require "open3"
+require "json"
+require "timeout"
+
 module Cli
-  # Shared contract for all CLI adapters (SPEC 001 G4, SPEC 002, SPEC 004).
+  # Shared contract for all CLI adapters (SPEC 001 G4, SPEC 002, SPEC 004, SPEC 006).
   #
   # An adapter runs the CLI process and translates its native events into
   # normalized Cli::Base::Event objects. An adapter NEVER writes to the database.
@@ -7,6 +11,7 @@ module Cli
     class Error < StandardError; end
 
     # type:
+    #   :session     - the CLI session id actually used (text = id)
     #   :text_delta  - text fragment while generating (preview only)
     #   :text        - complete text block (source of truth)
     #   :tool_call   - tool invocation (call_id, name, arguments)
@@ -22,20 +27,63 @@ module Cli
       @timeout = timeout
     end
 
+    # Capabilities (SPEC 006): what the CLI can do, so callers and contract tests adapt.
+    def self.streams_deltas? = false      # emits :text_delta while generating
+    def self.reports_denials? = false     # emits :tool_denied
+    def self.assigns_session_id? = false  # accepts an app-chosen session id for a new session
+
+    # Model suggestions for the switcher; [] = free text only.
+    def self.models(_command) = []
+
     # Runs the CLI and yields Events in order.
     #
     # prompt          - the new message (sent via stdin, never argv)
     # cwd             - project working directory
-    # session_id      - CLI session id (nil = no session)
-    # resume          - true: continue an existing session, false: start a new one with this id
-    # permission_mode - tool permission mode
+    # session_id      - CLI session id: to resume (resume: true) or, when assigns_session_id?, to start
+    # resume          - true: continue an existing session, false: start a new one
+    # model           - model name/alias for this CLI (nil = CLI default)
+    # permission_mode - project tool permission mode
     # system_prompt   - additional project instructions
     # on_spawn        - called with the CLI process pid right after it starts (stopping, SPEC 004)
     #
     # Raises Cli::Base::Error on process error, CLI error or timeout.
-    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil,
-               on_spawn: nil, &block)
+    def stream(prompt:, cwd:, session_id: nil, resume: false, model: nil, permission_mode: nil,
+               system_prompt: nil, on_spawn: nil, &block)
       raise NotImplementedError, "#{self.class} must implement #stream"
+    end
+
+    private
+
+    # Spawns argv (no shell), writes the prompt to stdin and yields stdout lines.
+    # Raises Error with the CLI's own message (@last_error) or stderr on failure.
+    def run_process(argv, prompt:, cwd:, on_spawn:)
+      @last_error = nil
+      Open3.popen3(*argv, chdir: cwd) do |stdin, stdout, stderr, wait|
+        # CLIs write UTF-8; do not depend on the server process locale.
+        stdout.set_encoding(Encoding::UTF_8)
+        stderr.set_encoding(Encoding::UTF_8)
+        stdin.write(prompt.to_s.encode(Encoding::UTF_8))
+        stdin.close
+        err_reader = Thread.new { stderr.read }
+        pid = wait.pid
+        on_spawn&.call(pid)
+
+        begin
+          Timeout.timeout(timeout) do
+            stdout.each_line { |line| yield line }
+          end
+        rescue Timeout::Error
+          Process.kill("TERM", pid) rescue nil
+          raise Error, "timed out after #{timeout}s"
+        end
+
+        status = wait.value
+        err = err_reader.value.to_s.strip
+        if !status.success? || @last_error
+          detail = @last_error.presence || err.presence || "unknown error"
+          raise Error, "exit #{status.exitstatus}: #{detail}"
+        end
+      end
     end
   end
 end

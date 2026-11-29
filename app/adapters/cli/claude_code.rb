@@ -6,43 +6,25 @@ module Cli
   # Reference adapter: Claude Code (`claude -p --output-format stream-json`).
   # Event format confirmed against the real CLI (test/fixtures/files/claude_*.jsonl).
   class ClaudeCode < Base
-    def stream(prompt:, cwd:, session_id: nil, resume: false, permission_mode: nil, system_prompt: nil,
-               on_spawn: nil, &block)
-      @last_error = nil
-      argv = build_argv(session_id:, resume:, permission_mode:, system_prompt:)
+    MODEL_ALIASES = %w[opus sonnet haiku fable].freeze
 
-      Open3.popen3(*argv, chdir: cwd) do |stdin, stdout, stderr, wait|
-        # The CLI always writes UTF-8; do not depend on the server process locale.
-        stdout.set_encoding(Encoding::UTF_8)
-        stderr.set_encoding(Encoding::UTF_8)
-        stdin.write(prompt.to_s.encode(Encoding::UTF_8))
-        stdin.close
-        err_reader = Thread.new { stderr.read }
-        pid = wait.pid
-        on_spawn&.call(pid)
+    def self.streams_deltas? = true
+    def self.reports_denials? = true
+    def self.assigns_session_id? = true
+    def self.models(_command) = MODEL_ALIASES
 
-        begin
-          Timeout.timeout(timeout) do
-            stdout.each_line { |line| parse(line, &block) }
-          end
-        rescue Timeout::Error
-          Process.kill("TERM", pid) rescue nil
-          raise Error, "timed out after #{timeout}s"
-        end
-
-        status = wait.value
-        err = err_reader.value.to_s.strip
-        if !status.success? || @last_error
-          detail = @last_error.presence || err.presence || "unknown error"
-          raise Error, "exit #{status.exitstatus}: #{detail}"
-        end
-      end
+    def stream(prompt:, cwd:, session_id: nil, resume: false, model: nil, permission_mode: nil,
+               system_prompt: nil, on_spawn: nil, &block)
+      argv = build_argv(session_id:, resume:, model:, permission_mode:, system_prompt:)
+      @session_reported = false
+      run_process(argv, prompt: prompt, cwd: cwd, on_spawn: on_spawn) { |line| parse(line, &block) }
     end
 
     private
 
-    def build_argv(session_id:, resume:, permission_mode:, system_prompt:)
+    def build_argv(session_id:, resume:, model:, permission_mode:, system_prompt:)
       argv = [command, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+      argv += ["--model", model] if model.present?
       argv += ["--permission-mode", permission_mode] if permission_mode.present?
       if session_id.present?
         argv += resume ? ["--resume", session_id] : ["--session-id", session_id]
@@ -54,6 +36,11 @@ module Cli
     def parse(line, &block)
       data = JSON.parse(line) rescue nil
       return unless data.is_a?(Hash)
+
+      if !@session_reported && data["session_id"].present?
+        @session_reported = true
+        yield Event.new(type: :session, text: data["session_id"])
+      end
 
       case data["type"]
       when "stream_event"

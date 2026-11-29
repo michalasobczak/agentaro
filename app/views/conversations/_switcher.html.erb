@@ -1,0 +1,14 @@
+<%# SPEC 006: CLI + model for the next turn; changing it never rewrites earlier answers. %>
+<%= form_with model: conversation, method: :patch, class: "switcher",
+              data: { controller: "model-switch",
+                      model_switch_url_template_value: provider_models_path(key: "__KEY__") } do |f| %>
+  <%= f.select :provider_key,
+        CliProvider.enabled.order(:name).map { |p| [p.name, p.key, { "data-default-model" => p.default_model.to_s }] },
+        {}, title: "CLI for the next turn",
+        data: { model_switch_target: "provider", action: "change->model-switch#providerChanged" } %>
+  <%= f.text_field :model, value: conversation.effective_model, placeholder: "default model",
+        title: "Model for the next turn (empty = CLI default)", autocomplete: "off", spellcheck: false,
+        list: "model-suggestions-#{conversation.id}",
+        data: { model_switch_target: "model", action: "change->model-switch#submit focus->model-switch#load" } %>
+  <datalist id="model-suggestions-<%= conversation.id %>" data-model-switch-target="list"></datalist>
+<% end %>

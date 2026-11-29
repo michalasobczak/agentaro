@@ -9,6 +9,10 @@ module FakeCli
     CliProvider.create!(key: "claude_code", name: "Claude Code", command: FAKE, enabled: true)
   end
 
+  def fake_opencode_provider!(default_model: "vendor/default")
+    CliProvider.create!(key: "opencode", name: "OpenCode", command: FAKE, enabled: true, default_model: default_model)
+  end
+
   def with_fake_env(vars)
     vars.each { |k, v| ENV[k.to_s] = v.to_s }
     yield

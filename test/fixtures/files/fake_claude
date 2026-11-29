@@ -6,7 +6,7 @@
 #   FAKE_RECORD      - file where {argv, stdin} is appended as JSON
 #   FAKE_TAIL_DELAY  - seconds of delay before the last line (streaming test)
 require "json"
-stdin = $stdin.read
+stdin = $stdin.read.force_encoding(Encoding::UTF_8)
 if (rec = ENV["FAKE_RECORD"])
   File.open(rec, "a") { |f| f.puts JSON.generate("argv" => ARGV, "stdin" => stdin) }
 end

@@ -93,13 +93,21 @@ class ConversationTurn
     return finish_stopped if cancelled?
 
     project = @conversation.project
-    session_id = @conversation.cli_session_id
-    resume = session_id.present?
-    session_id ||= SecureRandom.uuid
+    provider = @conversation.provider
+    model = @conversation.effective_model
+    # The answer is labelled with its author from the start (SPEC 006 G5).
+    @assistant.update!(provider: provider.key, model: model)
 
-    adapter = Cli::Registry.build(@conversation.provider)
+    # One CLI session per (conversation, CLI) (SPEC 006 G3).
+    @session = @conversation.cli_sessions.find_or_initialize_by(provider_key: provider.key)
+    adapter = Cli::Registry.build(provider)
+    resume = @session.session_id.present?
+    session_id = @session.session_id
+    session_id ||= SecureRandom.uuid if adapter.class.assigns_session_id?
+    @used_session_id = session_id
+
     adapter.stream(prompt: prompt, cwd: project.working_dir,
-                   session_id: session_id, resume: resume,
+                   session_id: session_id, resume: resume, model: model,
                    permission_mode: project.permission_mode,
                    system_prompt: project.shared_instructions,
                    on_spawn: ->(pid) { spawned(pid) }) { |event| handle(event) }
@@ -114,9 +122,12 @@ class ConversationTurn
     fail_with("Application error: #{e.class}: #{e.message}")
   ensure
     unregister
-    # The CLI session only exists once the CLI actually produced something.
-    if !resume && @got_output && session_id
-      @conversation.update_column(:cli_session_id, session_id)
+    # The CLI session only exists once the CLI actually produced something; from then on
+    # this CLI has seen the thread up to and including this answer (SPEC 006 G4).
+    if @session && @got_output
+      @session.session_id = @reported_session_id.presence || @session.session_id || @used_session_id
+      @session.last_seen_message_id = @assistant.id
+      @session.save!
     end
 
     # Under the lock: finishing this turn and taking over queued messages must be
@@ -144,12 +155,26 @@ class ConversationTurn
 
   private
 
-  # All user messages since the previous model answer (several if the user wrote
-  # during the previous turn).
+  CATCH_UP_HEADER = "Conversation so far that you have not seen (authors in brackets):"
+  CATCH_UP_FOOTER = "New message from the user:"
+
+  # The new message(s): all user messages since the previous answer (several if the user
+  # wrote during the previous turn). If this CLI has not seen part of the thread (it is new
+  # to the conversation, or another CLI answered meanwhile), that part comes first as a
+  # transcript labelled by author (SPEC 006 G4).
   def prompt
     previous = @conversation.messages.where(role: "assistant").where("id < ?", @assistant.id).maximum(:id) || 0
-    @conversation.messages.where(role: "user").where("id > ? AND id < ?", previous, @assistant.id)
-                 .order(:id).pluck(:content).join("\n\n")
+    new_text = @conversation.messages.where(role: "user").where("id > ? AND id < ?", previous, @assistant.id)
+                            .order(:id).pluck(:content).join("\n\n")
+
+    seen = @session&.last_seen_message_id || 0
+    missed = @conversation.messages.where(role: %w[user assistant], status: "ok")
+                          .where("id > ? AND id <= ?", seen, previous)
+                          .where.not(content: [nil, ""]).order(:id).to_a
+    return new_text if missed.empty?
+
+    transcript = missed.map { |m| "[#{m.author_label}]\n#{m.content}" }.join("\n\n")
+    "#{CATCH_UP_HEADER}\n\n#{transcript}\n\n---\n\n#{CATCH_UP_FOOTER}\n\n#{new_text}"
   end
 
   def register
@@ -188,6 +213,8 @@ class ConversationTurn
 
   def handle(event)
     case event.type
+    when :session
+      @reported_session_id = event.text
     when :text_delta
       @got_output = true
       @live << event.text.to_s

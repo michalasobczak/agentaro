@@ -22,6 +22,7 @@ class ConversationTurnTest < ActiveSupport::TestCase
   end
 
   def recorded = File.readlines(@record.path).map { |l| JSON.parse(l) }
+  def claude_session = @conversation.cli_sessions.find_by(provider_key: "claude_code")
 
   test "start creates user message and pending assistant" do
     user, assistant = ConversationTurn.start(@conversation, "hi")
@@ -38,16 +39,19 @@ class ConversationTurnTest < ActiveSupport::TestCase
     assert_equal "Bash", call.name
     assert_equal "ok", call.status
     assert call.result.present?
-    assert @conversation.reload.cli_session_id.present?
+    assert claude_session.session_id.present?
+    assert_equal "claude_code", assistant.provider
   end
 
+  # The id reported by the CLI is stored (the fixture reports the recorded session id).
   test "first turn starts session, second resumes it and sends only the new message" do
     run_turn("first")
-    sid = @conversation.reload.cli_session_id
+    sid = claude_session.session_id
     run_turn("second")
 
     first, second = recorded
-    assert_equal sid, first["argv"][first["argv"].index("--session-id") + 1]
+    assert_includes first["argv"], "--session-id"
+    refute_includes first["argv"], "--resume"
     assert_equal sid, second["argv"][second["argv"].index("--resume") + 1]
     assert_equal "second", second["stdin"]
   end
@@ -69,7 +73,7 @@ class ConversationTurnTest < ActiveSupport::TestCase
     assistant = run_turn("hi", FAKE_TRANSCRIPT: "", FAKE_EXIT: 3, FAKE_STDERR: "boom")
     assert_equal "error", assistant.reload.status
     assert_match(/CLI error: exit 3: boom/, assistant.content)
-    assert_nil @conversation.reload.cli_session_id
+    assert_nil claude_session
   end
 
   # SPEC 005: a message sent while the model answers goes to the chat right away and to the model in the next turn.

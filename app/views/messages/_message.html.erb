@@ -1,7 +1,10 @@
+<% if message.role == "system" %>
+  <%= tag.div message.content, id: dom_id(message), class: "thread-note" %>
+<% else %>
 <%= tag.div id: dom_id(message),
             class: ["msg", message.role, ("error" if message.error?), ("pending" if message.pending?), ("queued" if message.queued?)],
             data: (message.pending? ? { controller: "pending" } : {}) do %>
-  <div class="role"><%= message.role == "user" ? "You" : message.conversation.provider_key %></div>
+  <div class="role"><%= message.author_label %></div>
   <% if message.content.present? %>
     <% if message.role == "assistant" %>
       <div class="content markdown"><%= markdown(message.content) %></div>
@@ -38,4 +41,5 @@
     <div class="hint"><%= button_to "Start a new conversation in this project", conversations_path,
                             params: { conversation: { project_id: message.conversation.project_id } }, class: "link-button" %></div>
   <% end %>
+<% end %>
 <% end %>

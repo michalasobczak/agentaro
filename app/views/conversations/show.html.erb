@@ -6,11 +6,13 @@
       <h1 id="chat-title"><%= @conversation.display_title %></h1>
       <div class="meta">
         <%= @conversation.project.group.name %> / <%= link_to @conversation.project.name, project_path(@conversation.project) %>
-        · <%= @conversation.provider.name rescue @conversation.provider_key %>
         · permissions: <code><%= @conversation.project.permission_mode %></code>
       </div>
     </div>
-    <%= render "conversations/menu", conversation: @conversation %>
+    <div class="chat-head-actions">
+      <%= render "conversations/switcher", conversation: @conversation unless @conversation.archived? %>
+      <%= render "conversations/menu", conversation: @conversation %>
+    </div>
   </header>
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>

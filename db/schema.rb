@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_170000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -18,7 +18,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
     t.boolean "enabled"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "default_model"
     t.index ["key"], name: "index_cli_providers_on_key"
+  end
+
+  create_table "cli_sessions", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.string "provider_key", null: false
+    t.string "session_id"
+    t.integer "last_seen_message_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "provider_key"], name: "index_cli_sessions_on_conversation_id_and_provider_key", unique: true
+    t.index ["conversation_id"], name: "index_cli_sessions_on_conversation_id"
   end
 
   create_table "conversations", force: :cascade do |t|
@@ -28,8 +40,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "provider_key"
-    t.string "cli_session_id"
     t.datetime "archived_at"
+    t.string "model"
     t.index ["project_id"], name: "index_conversations_on_project_id"
   end
 
@@ -53,6 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "status", default: "ok", null: false
+    t.string "model"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
   end
 
@@ -85,6 +98,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_160000) do
     t.index ["message_id"], name: "index_tool_calls_on_message_id"
   end
 
+  add_foreign_key "cli_sessions", "conversations"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations"
   add_foreign_key "projects", "groups"
