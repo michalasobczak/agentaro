@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -43,6 +43,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
     t.string "provider_key"
     t.datetime "archived_at"
     t.string "model"
+    t.string "phase", default: "discussing", null: false
+    t.integer "phase_message_id"
+    t.string "phase_arg"
     t.index ["project_id"], name: "index_conversations_on_project_id"
   end
 
@@ -79,6 +82,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
     t.string "state", default: "idle", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "muted", default: false, null: false
+    t.integer "muted_since_id"
+    t.text "hidden_ranges"
     t.index ["conversation_id", "provider_key"], name: "index_participants_on_conversation_id_and_provider_key", unique: true
     t.index ["conversation_id"], name: "index_participants_on_conversation_id"
   end

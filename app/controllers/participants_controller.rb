@@ -14,6 +14,11 @@ class ParticipantsController < ApplicationController
 
   def update
     participant = @channel.participants.find(params[:id])
+    # SPEC 010 addendum: mute = neither speaks nor reads (also what is written meanwhile).
+    if params.key?(:muted)
+      ActiveModel::Type::Boolean.new.cast(params[:muted]) ? participant.mute! : participant.unmute!
+      return refresh
+    end
     model = params.dig(:participant, :model).to_s.strip.presence
     participant.update!(model: model)
     CliProvider.find_by(key: participant.provider_key)&.update!(default_model: model) if model

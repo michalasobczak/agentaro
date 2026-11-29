@@ -5,6 +5,9 @@ class MessagesController < ApplicationController
     @conversation = Conversation.find(params[:conversation_id])
     if @conversation.channel?
       @user_message = Discussion.post!(@conversation, params[:content])
+      # Notes created by a command (e.g. "Discussion stopped") are also broadcast and may arrive
+      # first; appending them again here puts them after the command (Turbo dedupes by id).
+      @notes = @conversation.messages.where(role: "system").where("id > ?", @user_message.id).to_a
     else
       @user_message, @assistant = ConversationTurn.start(@conversation, params[:content])
       ConversationTurnJob.set(wait: ConversationTurnJob::START_DELAY).perform_later(@assistant.id) if @assistant

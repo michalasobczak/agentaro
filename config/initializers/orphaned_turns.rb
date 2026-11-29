@@ -8,6 +8,9 @@ Rails.application.config.after_initialize do
     Message.pending.update_all(status: "error",
                                content: "Interrupted: the server was restarted while the model was answering.")
     Message.where(status: "queued").update_all(status: "ok")
+    # Channels (SPEC 009/010): no race or vote survives a restart.
+    Conversation.where.not(phase: "discussing").update_all(phase: "discussing", phase_message_id: nil, phase_arg: nil)
+    Participant.where.not(state: "idle").update_all(state: "idle")
   rescue ActiveRecord::ActiveRecordError
     # database not migrated yet - nothing to clean up
   end

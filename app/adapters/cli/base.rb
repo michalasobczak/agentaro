@@ -60,7 +60,9 @@ module Cli
       @last_error = nil
       # Own process group: Stop signals reach the whole CLI, also when the command is a
       # wrapper script (e.g. the Codex launcher is a shell script - SPEC 009 E2E).
-      Open3.popen3(*argv, chdir: cwd, pgroup: true) do |stdin, stdout, stderr, wait|
+      # PWD as well as chdir: some CLIs (OpenCode) take the project directory from PWD, which
+      # would otherwise be the Rails server's directory (seen in a channel in another project).
+      Open3.popen3({ "PWD" => cwd.to_s }, *argv, chdir: cwd, pgroup: true) do |stdin, stdout, stderr, wait|
         # CLIs write UTF-8; do not depend on the server process locale.
         stdout.set_encoding(Encoding::UTF_8)
         stderr.set_encoding(Encoding::UTF_8)

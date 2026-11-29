@@ -8,6 +8,7 @@ class ConversationTurnJob < ApplicationJob
   def perform(assistant_id)
     assistant = Message.find_by(id: assistant_id)
     return unless assistant&.pending?
-    ConversationTurn.new(assistant).run
+    # Detached: a long CLI turn must not block code reloading (config/initializers/runtime.rb).
+    AgentaroRuntime.detach("turn-#{assistant.id}") { ConversationTurn.new(assistant).run }
   end
 end

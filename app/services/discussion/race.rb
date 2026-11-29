@@ -18,10 +18,11 @@ module Discussion
     INTERRUPTED_NOTE = "⏹ Interrupted."
     LIMIT_NOTE = "Paused after #{MAX_STATEMENTS} statements — write a message to continue."
 
-    LOCK = Mutex.new
-    RACES = {}      # conversation_id => running race
-    SCHEDULED = {}  # conversation_id => generation of the scheduled race
-    GENERATION = Hash.new(0)
+    # Survive code reloads (config/initializers/runtime.rb).
+    LOCK = AgentaroRuntime::RACES_LOCK
+    RACES = AgentaroRuntime::RACES          # conversation_id => running race or vote
+    SCHEDULED = AgentaroRuntime::SCHEDULED  # conversation_id => generation of the scheduled race
+    GENERATION = AgentaroRuntime::GENERATION
 
     class << self
       def running?(conversation_id)
@@ -72,6 +73,30 @@ module Discussion
         conversation.messages.where(role: "assistant", kind: nil).where.not(status: "pending")
       end
 
+      # Another runner (a /vote) occupying the channel's slot: Stop and owner messages cancel it.
+      def register_runner(conversation_id, runner)
+        LOCK.synchronize { RACES[conversation_id] = runner }
+      end
+
+      def unregister_runner(conversation_id, runner)
+        LOCK.synchronize { RACES.delete(conversation_id) if RACES[conversation_id].equal?(runner) }
+      end
+
+      # SIGINT to the CLI's process group, SIGTERM after STOP_GRACE if the group still exists.
+      def interrupt_group(pid)
+        Process.kill("INT", -pid)
+        Thread.new do
+          sleep STOP_GRACE
+          begin
+            Process.kill("TERM", -pid)
+          rescue Errno::ESRCH, Errno::EPERM
+            nil
+          end
+        end
+      rescue Errno::ESRCH, Errno::EPERM
+        nil
+      end
+
       def reset!
         LOCK.synchronize { RACES.clear; SCHEDULED.clear; GENERATION.clear }
       end
@@ -93,27 +118,31 @@ module Discussion
 
     def run
       register
-      if (note = limit_note)
+      concluding = conversation.phase == "concluding"
+      if !concluding && (note = limit_note)
         note_once(note)
         return
       end
 
       speakers = choose
       if speakers.empty?
+        return write_conclusion if concluding
         conversation.participants.each { |p| set_state(p, "idle") unless p.state == "error" }
         return
       end
 
       upto = conversation.messages.maximum(:id)
-      contenders = speakers.map { |p| Contender.new(self, p, upto: upto) }
+      instruction = concluding ? Prompt.conclude_instruction(phase_command&.args) : Prompt::DECIDE
+      contenders = speakers.map { |p| Contender.new(self, p, upto: upto, instruction: instruction) }
       threads = contenders.map do |c|
         Thread.new do
-          Rails.application.executor.wrap { c.run }
+          ActiveRecord::Base.connection_pool.with_connection { c.run }
         end
       end
       threads.each(&:join)
 
       report_errors(contenders) if @winner.nil?
+      return write_conclusion if concluding && @winner.nil? && !cancelled?
       schedule_next unless cancelled? || (@winner.nil? && @forced.empty?)
     ensure
       unregister
@@ -201,8 +230,13 @@ module Discussion
     end
 
     # Forced speakers (@mentions) first, one at a time; otherwise everyone eligible.
+    # While concluding (SPEC 010): everyone who has not made a closing statement yet.
     def choose
-      participants = conversation.participants.select { |p| CliProvider.find_by(key: p.provider_key)&.enabled? }
+      participants = conversation.participants.unmuted.select { |p| CliProvider.find_by(key: p.provider_key)&.enabled? }
+      if conversation.phase == "concluding"
+        spoke = self.class.statements(conversation).where("id > ?", conversation.phase_message_id.to_i).pluck(:provider)
+        return participants.reject { |p| spoke.include?(p.provider_key) }
+      end
       if (key = @forced.shift)
         found = participants.find { |p| p.provider_key == key }
         return found ? [found] : choose
@@ -215,6 +249,24 @@ module Discussion
     def consecutive_speaker
       last = self.class.statements_since_owner(conversation).order(id: :desc).limit(MAX_CONSECUTIVE).pluck(:provider)
       last.size == MAX_CONSECUTIVE && last.uniq.size == 1 ? last.first : nil
+    end
+
+    def phase_command
+      cmd = conversation.messages.find_by(id: conversation.phase_message_id)
+      cmd && Commands.parse(cmd.content, conversation)
+    rescue ConversationTurn::Invalid
+      nil
+    end
+
+    # Closing round over: the chosen writer produces the Conclusion card (SPEC 010 G2).
+    def write_conclusion
+      focus = phase_command&.args
+      writer = conversation.phase_arg.presence || "claude_code"
+      conversation.update!(phase: "discussing", phase_message_id: nil, phase_arg: nil)
+      message = Analysis.start(conversation, writer, kind: "conclusion")
+      appended(message)
+      conversation.participants.each { |p| set_state(p, "idle") unless p.state == "error" }
+      Analysis.new(message, focus: focus, broadcaster: broadcaster).run
     end
 
     def schedule_next

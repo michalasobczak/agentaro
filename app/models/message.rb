@@ -3,12 +3,18 @@ class Message < ApplicationRecord
   STATUSES = %w[pending queued ok error].freeze
   # system - a note in the thread (e.g. "Switched to OpenCode"); never sent to a CLI.
   ROLES = %w[user assistant system].freeze
+  # nil - ordinary message. Channels (SPEC 009/010): analysis, command (owner's /command),
+  # proposal (vote phase 1, letter in `author`), vote_result, conclusion.
+  KINDS = %w[analysis command proposal vote_result conclusion].freeze
+  # Kinds participants read as part of the discussion (besides ordinary messages).
+  DISCUSSION_KINDS = %w[proposal conclusion vote_result].freeze
 
   belongs_to :conversation, touch: true # conversation.updated_at = last activity
   has_many :tool_calls, -> { order(:id) }, dependent: :destroy
 
   validates :role, inclusion: { in: ROLES }
   validates :status, inclusion: { in: STATUSES }
+  validates :kind, inclusion: { in: KINDS }, allow_nil: true
 
   scope :pending, -> { where(status: "pending") }
 
@@ -16,11 +22,23 @@ class Message < ApplicationRecord
   def queued? = status == "queued"
   def error? = status == "error"
   def analysis? = kind == "analysis"
+  def command? = kind == "command"
+  def proposal? = kind == "proposal"
+  def conclusion? = kind == "conclusion"
+  def vote_result? = kind == "vote_result"
+  # A card written by the app or on its request, not a turn of the discussion.
+  def card? = analysis? || conclusion? || vote_result?
 
   # Who wrote it: "You" or the CLI (and model) that produced the answer (SPEC 006 G5).
   def author_label
     return "You" if role == "user"
-    return "Analysis · #{CliProvider.label(provider, model)}" if analysis?
-    CliProvider.label(provider.presence || conversation.provider_key, model)
+    cli = CliProvider.label(provider.presence || conversation.provider_key, model)
+    case kind
+    when "analysis" then "Analysis · #{cli}"
+    when "conclusion" then "Conclusion · #{cli}"
+    when "proposal" then "Proposal #{author} · #{cli}"
+    when "vote_result" then "Vote result"
+    else cli
+    end
   end
 end

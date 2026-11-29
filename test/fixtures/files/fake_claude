@@ -9,7 +9,8 @@
 require "json"
 stdin = $stdin.read.force_encoding(Encoding::UTF_8)
 if (rec = ENV["FAKE_RECORD"])
-  File.open(rec, "a") { |f| f.puts JSON.generate("argv" => ARGV.map { |a| a.dup.force_encoding(Encoding::UTF_8) }, "stdin" => stdin) }
+  File.open(rec, "a") { |f| f.puts JSON.generate("argv" => ARGV.map { |a| a.dup.force_encoding(Encoding::UTF_8) }, "stdin" => stdin,
+                              "cwd" => Dir.pwd, "pwd" => ENV["PWD"]) }
 end
 lines = (path = ENV["FAKE_TRANSCRIPT"]) && File.exist?(path) ? File.readlines(path) : []
 delay = ENV["FAKE_TAIL_DELAY"].to_f

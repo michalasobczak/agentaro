@@ -5,6 +5,11 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **Channel commands (SPEC 010)** — `/stop`, `/conclude` (`/decide`, `/final`) with a closing round
+  and a Conclusion card, `/vote` with proposals A-C, ballots and a result card (tally, winner or tie),
+  `@all stop` / `@all <question>`; `/` command menu and `@` participant menu in the composer;
+  mute per participant (does not speak or read, also after unmuting); header and participant bar
+  pinned while the thread scrolls. Verified end to end with Claude Code, Codex and OpenCode.
 - **Discussion channels (SPEC 009)** — channel conversations with all CLIs as participants;
   race for the floor (parallel turns, first real text wins and streams, others stopped, `PASS` to
   skip); limits of 2 consecutive and 30 statements since the owner's message; owner messages
@@ -65,6 +70,11 @@ What was actually built. Intent and scope live in `specs/`.
 - The adapter forces UTF-8 on CLI pipes, independent of the server locale.
 
 ### Fixed
+- CLIs get `PWD` set to the project directory: OpenCode took its project from `PWD` and worked in
+  the Rails server's directory instead of the project (existing OpenCode sessions outside agentaro2 reset).
+- The app no longer hangs when a file changes during a long CLI turn: CLI work runs outside the Rails
+  executor and code reloading in development is postponed until no CLI work runs; running turns and
+  races survive code reloads.
 - Stop reaches the whole CLI process group: CLIs started through a wrapper script (the Codex
   launcher is a shell script) are really stopped, in conversations and in channels.
 - Collapsing/expanding in the sidebar is saved even when navigating away right after the click.

@@ -9,7 +9,8 @@ module Discussion
 
     attr_reader :participant, :outcome, :message
 
-    def initialize(race, participant, upto:)
+    def initialize(race, participant, upto:, instruction: Prompt::DECIDE)
+      @instruction = instruction
       @race = race
       @participant = participant
       @conversation = race.conversation
@@ -36,7 +37,7 @@ module Discussion
       resume = @session.session_id.present?
       @used_session_id = @session.session_id || (SecureRandom.uuid if adapter.class.assigns_session_id?)
 
-      adapter.stream(prompt: Prompt.for_participant(@conversation, @session, upto: @upto),
+      adapter.stream(prompt: Prompt.for_participant(@conversation, @session, upto: @upto, instruction: @instruction),
                      cwd: @conversation.project.working_dir, session_id: @used_session_id, resume: resume,
                      model: model, permission_mode: @conversation.project.permission_mode,
                      system_prompt: Prompt.system_prompt(@conversation, @participant),

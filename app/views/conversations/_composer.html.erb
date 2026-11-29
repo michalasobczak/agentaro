@@ -1,14 +1,23 @@
 <%# The text field is never disabled or replaced by broadcasts (SPEC 005):
-    you can type and send while the model answers, and typed text is never lost. %>
+    you can type and send while the model answers, and typed text is never lost.
+    Channels (SPEC 010): "/" opens the command menu, "@" the participant list. %>
+<% channel = conversation.channel? %>
 <div id="composer" class="composer">
   <div id="composer-error"></div>
   <%= form_with url: conversation_messages_path(conversation), method: :post,
-                data: { controller: "composer",
-                        action: "keydown@window->composer#escape turbo:submit-end->composer#submitted" } do %>
+                data: { controller: ["composer", ("command-menu" if channel)].compact.join(" "),
+                        action: "keydown@window->composer#escape turbo:submit-end->composer#submitted",
+                        command_menu_commands_value: (Discussion::Commands.menu.to_json if channel),
+                        command_menu_handles_value: (([{ handle: "all", label: "everyone (@all stop = stop)" }] +
+                          conversation.participants.map { |p| { handle: p.handle, label: p.label } }).to_json if channel) } do %>
+    <% if channel %><div class="command-menu" data-command-menu-target="menu" hidden></div><% end %>
     <%= text_area_tag :content, nil,
-          placeholder: (conversation.channel? ? "Message the channel — @name addresses one participant; Enter sends" : "Write a message — Enter sends, Shift+Enter adds a new line"),
+          placeholder: (channel ? "Message the channel — / for commands, @ to address a participant; Enter sends" : "Write a message — Enter sends, Shift+Enter adds a new line"),
           required: true, rows: 2,
-          data: { composer_target: "input", action: "keydown->composer#keydown" } %>
+          data: { composer_target: "input",
+                  command_menu_target: ("input" if channel),
+                  action: [("input->command-menu#update click->command-menu#update keydown->command-menu#keydown" if channel),
+                           "keydown->composer#keydown"].compact.join(" ") } %>
     <%= render "conversations/turn_status", conversation: conversation %>
     <button type="submit">Send</button>
   <% end %>

@@ -18,7 +18,7 @@ module CliContract
     env, opts = all.partition { |k, _| k.to_s.start_with?("FAKE_") }.map(&:to_h)
     events = []
     env.each { |k, v| ENV[k.to_s] = v }
-    adapter.stream(prompt: opts.delete(:prompt) || "x", cwd: Rails.root.to_s, **opts) { |e| events << e }
+    adapter.stream(prompt: opts.delete(:prompt) || "x", cwd: opts.delete(:cwd) || Rails.root.to_s, **opts) { |e| events << e }
     events
   ensure
     env&.each_key { |k| ENV.delete(k.to_s) }
@@ -107,6 +107,15 @@ module CliContract
     before = [Message.count, ToolCall.count, Conversation.count]
     collect(build_adapter(FAKE), FAKE_TRANSCRIPT: tool_transcript)
     assert_equal before, [Message.count, ToolCall.count, Conversation.count]
+  end
+
+  # The CLI runs in the project directory, and PWD says so too (OpenCode reads PWD).
+  def test_runs_in_the_project_directory_with_matching_pwd
+    Dir.mktmpdir do |dir|
+      rec = recorded_call(cwd: dir)
+      assert_equal File.realpath(dir), File.realpath(rec["cwd"])
+      assert_equal dir, rec["pwd"]
+    end
   end
 
   def argv_value(argv, flag) = argv[argv.index(flag) + 1]

@@ -2,12 +2,12 @@
 <% states = { "idle" => "", "thinking" => "thinking…", "speaking" => "speaking", "passed" => "passed", "error" => "error" } %>
 <div id="participants-bar" class="participants">
   <% conversation.participants.each do |p| %>
-    <details class="participant state-<%= p.state %> author-<%= p.color_index %>">
+    <details class="participant state-<%= p.state %> author-<%= p.color_index %><%= " muted" if p.muted? %>">
       <summary title="<%= p.label %> — mention with @<%= p.handle %>">
         <span class="dot"></span>
         <span class="participant-name"><%= p.name %></span>
         <% if p.effective_model.present? %><span class="participant-model"><%= p.effective_model %></span><% end %>
-        <% if states[p.state].present? %><span class="participant-state"><%= states[p.state] %></span><% end %>
+        <% if p.muted? %><span class="participant-state">muted</span><% elsif states[p.state].present? %><span class="participant-state"><%= states[p.state] %></span><% end %>
       </summary>
       <div class="participant-pop">
         <%= form_with url: conversation_participant_path(conversation, p), method: :patch, scope: :participant,
@@ -21,6 +21,14 @@
           <datalist id="participant-models-<%= p.id %>" data-model-switch-target="list"></datalist>
         <% end %>
         <p class="hint">Mention with <code>@<%= p.handle %></code> to give it the floor.</p>
+        <% if p.muted? %>
+          <%= button_to "Unmute", conversation_participant_path(conversation, p), method: :patch, params: { muted: 0 },
+                class: "link-button", title: "Takes part again; what was written while muted stays hidden from it" %>
+        <% else %>
+          <%= button_to "Mute — does not read or speak", conversation_participant_path(conversation, p), method: :patch,
+                params: { muted: 1 }, class: "link-button",
+                title: "Messages written while muted are never sent to this CLI, also after unmuting" %>
+        <% end %>
         <%= button_to "Remove from channel", conversation_participant_path(conversation, p), method: :delete,
               class: "link-danger", form: { data: { turbo_confirm: "Remove #{p.name} from this channel?" } } %>
       </div>

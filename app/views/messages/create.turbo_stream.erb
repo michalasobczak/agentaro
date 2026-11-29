@@ -1,5 +1,8 @@
 <%= turbo_stream.remove "empty-thread" %>
 <%= turbo_stream.append "messages", partial: "messages/message", locals: { message: @user_message } %>
+<% Array(@notes).each do |note| %>
+  <%= turbo_stream.append "messages", partial: "messages/message", locals: { message: note } %>
+<% end %>
 <% if @assistant %>
   <%= turbo_stream.append "messages", partial: "messages/message", locals: { message: @assistant.reload } %>
 <% end %>

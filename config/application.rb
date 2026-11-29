@@ -23,5 +23,16 @@ module Agentaro2
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Development: reload changed code only when no CLI work is running (AgentaroRuntime in
+    # config/initializers/runtime.rb). Unloading classes under a running turn or race breaks
+    # it (NameError on its own constants). Requests keep being served with the current code;
+    # the change is picked up by the first request afterwards. Must run after Rails sets
+    # reloader.check in :set_clear_dependencies_hook.
+    initializer :defer_reload_while_cli_runs, after: :set_clear_dependencies_hook do |app|
+      next unless app.config.enable_reloading
+      changed = app.reloader.check
+      app.reloader.check = -> { !AgentaroRuntime.busy? && changed.call }
+    end
   end
 end

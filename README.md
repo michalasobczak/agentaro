@@ -68,6 +68,12 @@ bin/rails test
   whatever runs; `@claude`, `@codex`, `@opencode` give one participant the floor directly.
   The participant bar shows each one's state and lets you change models, add or remove CLIs;
   "Analyze" writes a cross-analysis (agreement, contradictions, open points with `#n` references).
+- **Channel commands** — type `/` for the menu (and `@` for participants): `/stop` stops the
+  discussion; `/conclude [@writer] [focus]` (aliases `/decide`, `/final`) asks for one closing
+  statement each and then a Conclusion card; `/vote [question]` collects proposals A, B, C… and
+  ballots (`VOTE: B — reason`, no votes for one's own proposal) into a result card; `@all stop`
+  stops, `@all <question>` makes everyone answer once. **Mute** (participant bar) keeps a CLI out
+  of the discussion and hides from it everything written while it was muted.
 - **Appearance** — "Appearance" in the sidebar footer: themes default, hacker, manager, dev,
   night, black and solarized, each with a light and a dark variant, and the mode light, dark or
   auto (follows the OS, also live). Applied at once, remembered in cookies, rendered on first paint.
@@ -161,3 +167,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [007](specs/007-codex-adapter.md) | Codex adapter | closed |
 | [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed |
 | [009](specs/009-discussion-channel.md) | Discussion channel with all models | closed |
+| [010](specs/010-channel-commands.md) | Channel commands: stop, conclude, vote, "/" menu, mute | closed |

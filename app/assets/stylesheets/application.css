@@ -302,3 +302,26 @@ details.participant.state-error .participant-state { color: var(--err); }
 .analyze { display: flex; gap: 6px; align-items: center; }
 .btn-small { padding: 5px 12px; font-size: 13px; }
 @media (max-width: 760px) { .participants { padding-left: 16px; padding-right: 16px; } }
+
+/* SPEC 010: channel commands */
+.command-note code { background: none; padding: 0; }
+.msg.card { border: 1px dashed var(--accent); background: var(--panel); }
+.msg.card .role { color: var(--accent); font-weight: 700; }
+.msg.conclusion { border-style: solid; border-width: 1px 1px 1px 4px; }
+.msg.vote_result table { margin-bottom: 10px; }
+.msg.proposal { border-top: 3px solid var(--author); }
+.command-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; min-width: 320px; max-width: 520px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 4px; display: flex; flex-direction: column; }
+.command-menu[hidden] { display: none; }
+.command-item { display: flex; gap: 10px; align-items: baseline; padding: 6px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+.command-item.active, .command-item:hover { background: var(--line); }
+.command-item .cmd { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+.command-item .hint-arg { color: var(--muted); font-family: var(--font-mono); white-space: nowrap; }
+.command-item .desc { color: var(--muted); }
+.composer form { position: relative; }
+/* pinned header + participant bar (SPEC 009, owner feedback) */
+.chat-top { position: sticky; top: 0; z-index: 3; background: var(--bg); }
+.chat-top .chat-head { position: static; }
+details.participant.muted > summary { opacity: .55; border-style: dashed; }
+details.participant.muted .participant-name { text-decoration: line-through; }

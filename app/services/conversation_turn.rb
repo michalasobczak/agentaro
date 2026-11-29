@@ -16,8 +16,8 @@ class ConversationTurn
 
   # In-process registry of running turns: assistant_id => { pid:, cancelled: }.
   # Enough for a single server process (Puma without workers) - see SPEC 004, out of scope.
-  REGISTRY = {}
-  REGISTRY_LOCK = Mutex.new
+  REGISTRY = AgentaroRuntime::TURNS # survives code reloads (config/initializers/runtime.rb)
+  REGISTRY_LOCK = AgentaroRuntime::TURNS_LOCK
 
   # Stops a turn. Also works before the job has started: the flag stays in the
   # registry and run finishes without spawning the CLI.

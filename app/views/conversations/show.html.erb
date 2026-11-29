@@ -1,6 +1,8 @@
 <% content_for(:title) { @conversation.display_title } %>
 <%= turbo_stream_from @conversation %>
 <div class="chat">
+  <%# Header and participant bar stay pinned while the thread scrolls. %>
+  <div class="chat-top">
   <header class="chat-head">
     <div>
       <h1 id="chat-title"><%= @conversation.display_title %></h1>
@@ -18,6 +20,7 @@
     </div>
   </header>
   <%= render "channels/participants", conversation: @conversation if @conversation.channel? %>
+  </div>
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>
       <p class="empty" id="empty-thread"><%= @conversation.channel? ? "Ask the channel something — every participant decides whether to speak. Address one with @#{@conversation.participants.map(&:handle).join(', @')}." : "Write something below to get started." %></p>

@@ -54,6 +54,20 @@ class ChannelFlowTest < ActionDispatch::IntegrationTest
     assert_equal %w[claude_code opencode], channel.participants.reload.map(&:provider_key)
   end
 
+  # SPEC 010 G4/G6
+  test "the channel composer carries the command menu; unknown commands are not sent" do
+    channel = Discussion.create_channel!(@project)
+    get conversation_path(channel)
+    assert_select "form[data-controller~=command-menu] .command-menu[hidden]"
+    menu = css_select("form[data-controller~=command-menu]").first["data-command-menu-commands-value"]
+    assert_equal %w[/stop /conclude /vote], JSON.parse(menu).map { |c| c["label"] }
+
+    assert_no_difference -> { channel.messages.count } do
+      post conversation_messages_path(channel), params: { content: "/frobnicate" }, as: :turbo_stream
+    end
+    assert_includes response.body, "Unknown command /frobnicate"
+  end
+
   test "Analyze creates a pending analysis message and enqueues it" do
     channel = Discussion.create_channel!(@project)
     assert_enqueued_with(job: DiscussionAnalysisJob) do
@@ -62,5 +76,17 @@ class ChannelFlowTest < ActionDispatch::IntegrationTest
     analysis = channel.messages.last
     assert analysis.analysis?
     assert_equal "opencode", analysis.provider
+  end
+
+  test "mute and unmute a participant from the participant bar" do
+    channel = Discussion.create_channel!(@project)
+    opencode = channel.participants.find_by(provider_key: "opencode")
+    patch conversation_participant_path(channel, opencode), params: { muted: 1 }
+    assert opencode.reload.muted?
+    get conversation_path(channel)
+    assert_select "details.participant.muted", 1
+    patch conversation_participant_path(channel, opencode), params: { muted: 0 }
+    refute opencode.reload.muted?
+    assert_equal 1, opencode.hidden_ranges.size
   end
 end
