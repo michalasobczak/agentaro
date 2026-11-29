@@ -93,7 +93,8 @@ class UiFlowTest < ActionDispatch::IntegrationTest
     conversation.messages.create!(role: "assistant", content: "**bold**")
     get conversation_path(conversation)
     assert_select ".msg.assistant .markdown strong", "bold"
-    assert_select ".msg.user .content", "**not bold**"
+    assert_select ".msg.user .content", /\A\*\*not bold\*\*/
+    assert_select ".msg.user .content strong", 0
   end
 
   test "directory completion returns JSON for local requests" do

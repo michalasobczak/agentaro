@@ -1,0 +1,3 @@
+<% count = conversation.pins.size %>
+<%= tag.button "📌 #{count}", id: "pins-count", type: "button", class: "btn-ghost pins-count", hidden: count.zero?,
+               title: "Pinned paragraphs", data: { action: "pins#toggle" } %>

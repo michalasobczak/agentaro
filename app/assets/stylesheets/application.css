@@ -325,3 +325,87 @@ details.participant.state-error .participant-state { color: var(--err); }
 .chat-top .chat-head { position: static; }
 details.participant.muted > summary { opacity: .55; border-style: dashed; }
 details.participant.muted .participant-name { text-decoration: line-through; }
+
+/* SPEC 011: pinned paragraphs */
+.chat-columns { flex: 1; display: flex; align-items: stretch; min-width: 0; }
+.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.msg-block { position: relative; }
+.markdown > .msg-block:first-child > :first-child { margin-top: 0; }
+.markdown > .msg-block:last-child > :last-child { margin-bottom: 0; }
+.content:not(.markdown) > .msg-block + .msg-block { margin-top: .8em; }
+.pin-btn { position: absolute; top: 0; right: calc(var(--gap) * -1.15 - 26px); width: 24px; height: 24px; padding: 0;
+           border: none; background: none; cursor: pointer; font-size: 13px; line-height: 24px; opacity: 0;
+           filter: grayscale(1); transition: opacity .12s; }
+.msg.user .pin-btn { right: auto; left: calc(var(--gap) * -1.15 - 26px); }
+.msg-block:hover .pin-btn, .pin-btn:focus-visible { opacity: .55; }
+.pin-btn:hover { opacity: 1 !important; filter: none; }
+.msg-block.pinned .pin-btn { opacity: 1; filter: none; }
+.msg-block.pinned { box-shadow: -3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.msg-block.flash { animation: pin-flash 1.8s ease-out; border-radius: 4px; }
+@keyframes pin-flash { 0%, 40% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+
+.pins-count { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm);
+              padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.pins-count:hover { border-color: var(--accent); }
+.pins-panel { flex: none; width: 340px; position: sticky; top: calc(var(--chat-top-h, 0px) + 16px); align-self: flex-start;
+              max-height: calc(100vh - var(--chat-top-h, 0px) - 32px); margin: 16px 20px 16px 0; display: flex;
+              background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; z-index: 2; }
+.pins-panel.empty { display: none; }
+.pins-body { display: flex; flex-direction: column; min-height: 0; width: 100%; }
+.pins-strip { display: none; }
+.pins-panel.collapsed { width: 44px; }
+.pins-panel.collapsed .pins-body { display: none; }
+.pins-panel.collapsed .pins-strip { display: block; width: 100%; padding: 10px 0; border: none; background: none; color: var(--text);
+                                    font: inherit; font-size: 13px; cursor: pointer; writing-mode: vertical-rl; }
+.pins-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px;
+             border-bottom: 1px solid var(--line); font-size: 13px; flex-wrap: wrap; }
+.pins-tools { display: flex; gap: 6px; align-items: center; }
+.pins-views { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.pins-views button, .pins-tool { background: none; border: none; color: var(--muted); font: inherit; font-size: 12px;
+                                 padding: 3px 8px; cursor: pointer; }
+.pins-tool { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.pins-views button:hover, .pins-tool:hover { color: var(--text); }
+.pins-panel[data-view=text] .pins-views [data-view=text],
+.pins-panel[data-view=table] .pins-views [data-view=table] { background: var(--accent); color: var(--accent-text); }
+.pins-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.pins-table { display: none; width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pins-panel[data-view=table] .pins-list { display: none; }
+.pins-panel[data-view=table] .pins-table { display: table; }
+.pins-panel[data-view=table] .pins-body { overflow-y: auto; }
+.pins-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.pins-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pins-table td.pin-author { white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.pin { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--bg); cursor: grab; }
+.pin.sortable-chosen { cursor: grabbing; }
+.pin-source { display: flex; gap: 6px; align-items: baseline; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.pin-source a, .pin-source span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pin-unpin { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+.pin-unpin:hover { color: var(--err); }
+.pin-content { font-size: 13.5px; overflow-wrap: anywhere; }
+.pin-content.plain { white-space: pre-wrap; }
+.pin-content.markdown > :first-child { margin-top: 0; }
+.pin-content.markdown > :last-child { margin-bottom: 0; }
+
+@media (max-width: 1199px) {
+  .pins-panel { position: fixed; top: 0; right: 0; bottom: 0; height: 100vh; margin: 0; max-height: none; width: min(380px, 92vw);
+                border-radius: 0; transform: translateX(100%); transition: transform .18s; z-index: 40;
+                box-shadow: -8px 0 24px rgba(0, 0, 0, .18); }
+  .pins-panel.drawer-open { transform: none; }
+  .pins-panel.collapsed { width: min(380px, 92vw); }
+  .pins-panel.collapsed .pins-body { display: flex; }
+  .pins-panel.collapsed .pins-strip { display: none; }
+}
+@media (max-width: 760px) { .pin-btn { right: -6px; top: -20px; } .msg.user .pin-btn { left: auto; } }
+.pin-content th, .pin-content td { white-space: nowrap; padding: 3px 7px; font-size: 12px; }
+@media (min-width: 1200px) { .pins-panel:not(.collapsed) { width: var(--pins-w, clamp(320px, 26vw, 460px)); } }
+/* Width handle: beside a shown panel the chat fills the rest, otherwise it has its own width. */
+.chat .thread, .chat .composer { max-width: var(--thread-w, 900px); }
+.chat-columns:has(.pins-panel:not(.empty):not(.collapsed)) .thread,
+.chat-columns:has(.pins-panel:not(.empty):not(.collapsed)) .composer { max-width: none; }
+.chat-resizer { flex: none; width: 10px; cursor: col-resize; position: relative; touch-action: none; }
+.chat-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px;
+                       background: var(--line); opacity: 0; transition: opacity .12s, background .12s; }
+.chat-resizer:hover::after, body.resizing .chat-resizer::after { opacity: 1; background: var(--accent); }
+body.resizing { cursor: col-resize; user-select: none; }
+@media (max-width: 1199px) { .chat-resizer { display: none; } .chat .thread, .chat .composer { max-width: 900px; } }

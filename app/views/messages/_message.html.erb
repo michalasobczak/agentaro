@@ -8,11 +8,7 @@
             data: (message.pending? ? { controller: "pending" } : {}) do %>
   <div class="role"><% if message.conversation.channel? && !message.card? %><span class="msg-number">#<%= message.id %></span> <% end %><%= message.author_label %></div>
   <% if message.content.present? %>
-    <% if message.role == "assistant" %>
-      <div class="content markdown"><%= markdown(message.content) %></div>
-    <% else %>
-      <div class="content"><%= message.content %></div>
-    <% end %>
+    <div class="content<%= " markdown" if message.role == "assistant" %>"><%= message_body(message) %></div>
   <% end %>
   <% message.tool_calls.each do |tc| %>
     <details class="tool">

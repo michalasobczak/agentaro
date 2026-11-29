@@ -1,0 +1,50 @@
+<%# SPEC 011: pinned blocks of this conversation, as text or as a table. %>
+<% pins = conversation.pins.ordered.to_a %>
+<%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty?)],
+              data: { pins_target: "panel", pinned: pins.select(&:message_id).to_h { |p| [p.key, p.id] }.to_json },
+              "aria-label": "Pinned paragraphs" do %>
+  <button type="button" class="pins-strip" data-action="pins#expand" title="Show pinned paragraphs">📌 <%= pins.size %></button>
+  <div class="pins-body">
+    <div class="pins-head">
+      <strong>Pinned (<%= pins.size %>)</strong>
+      <div class="pins-tools">
+        <div class="pins-views" role="group" aria-label="View">
+          <button type="button" data-view="text" data-action="pins#setView">Text</button>
+          <button type="button" data-view="table" data-action="pins#setView">Table</button>
+        </div>
+        <button type="button" class="pins-tool" data-action="pins#copy" title="Copy all pins as markdown">Copy all</button>
+        <button type="button" class="pins-tool" data-action="pins#collapse" title="Hide the panel" aria-label="Hide the panel">»</button>
+      </div>
+    </div>
+    <ol class="pins-list" data-controller="sortable" data-sortable-url-value="<%= reorder_conversation_pins_path(conversation) %>">
+      <% pins.each do |pin| %>
+        <%= tag.li class: "pin", data: { sortable_id: pin.id, pin_id: pin.id, markdown: pin_markdown(pin) } do %>
+          <div class="pin-source">
+            <% if pin.message_id %>
+              <a href="#message_<%= pin.message_id %>" data-action="pins#jump" data-message-id="<%= pin.message_id %>" data-block-index="<%= pin.block_index %>"><%= pin.source %></a>
+            <% else %>
+              <span><%= pin.source %> (message removed)</span>
+            <% end %>
+            <span class="pin-time"><%= l(pin.created_at, format: "%H:%M") %></span>
+            <button type="button" class="pin-unpin" data-action="pins#unpin" title="Unpin" aria-label="Unpin">×</button>
+          </div>
+          <div class="pin-content <%= pin.markdown? ? "markdown" : "plain" %>"><%= pin_body(pin) %></div>
+        <% end %>
+      <% end %>
+    </ol>
+    <table class="pins-table">
+      <thead><tr><th>#</th><th>Author</th><th>Excerpt</th><th>Time</th><th></th></tr></thead>
+      <tbody>
+        <% pins.each do |pin| %>
+          <%= tag.tr data: { pin_id: pin.id } do %>
+            <td><% if pin.message_id %><a href="#message_<%= pin.message_id %>" data-action="pins#jump" data-message-id="<%= pin.message_id %>" data-block-index="<%= pin.block_index %>"><%= pin.message_id %></a><% else %>—<% end %></td>
+            <td class="pin-author"><%= pin.source.sub(/\A#\d+ · /, "") %></td>
+            <td><%= pin.excerpt %></td>
+            <td class="pin-time"><%= l(pin.created_at, format: "%H:%M") %></td>
+            <td><button type="button" class="pin-unpin" data-action="pins#unpin" title="Unpin" aria-label="Unpin">×</button></td>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

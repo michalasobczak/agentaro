@@ -68,6 +68,10 @@ bin/rails test
   whatever runs; `@claude`, `@codex`, `@opencode` give one participant the floor directly.
   The participant bar shows each one's state and lets you change models, add or remove CLIs;
   "Analyze" writes a cross-analysis (agreement, contradictions, open points with `#n` references).
+- **Pinned paragraphs** — hover any paragraph, list, table or code block of a message and press 📌:
+  it goes to the panel on the right (as text or as a table), stays after reload, links back to its
+  place, can be reordered by dragging and copied as markdown. Drag the handle between the chat and
+  the panel to change their widths (double-click resets). Below 1200 px the panel is a drawer.
 - **Channel commands** — type `/` for the menu (and `@` for participants): `/stop` stops the
   discussion; `/conclude [@writer] [focus]` (aliases `/decide`, `/final`) asks for one closing
   statement each and then a Conclusion card; `/vote [question]` collects proposals A, B, C… and
@@ -168,3 +172,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed |
 | [009](specs/009-discussion-channel.md) | Discussion channel with all models | closed |
 | [010](specs/010-channel-commands.md) | Channel commands: stop, conclude, vote, "/" menu, mute | closed |
+| [011](specs/011-pinned-paragraphs.md) | Pinned paragraphs panel, adjustable widths | closed |

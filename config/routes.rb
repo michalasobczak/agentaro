@@ -26,6 +26,9 @@ Rails.application.routes.draw do
     end
     resources :messages, only: :create
     resources :participants, only: %i[create update destroy]
+    resources :pins, only: %i[create destroy] do
+      collection { patch :reorder }
+    end
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

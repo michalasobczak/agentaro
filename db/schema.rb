@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_220000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -89,6 +89,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.index ["conversation_id"], name: "index_participants_on_conversation_id"
   end
 
+  create_table "pins", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.integer "message_id"
+    t.integer "block_index", null: false
+    t.text "content", null: false
+    t.string "format", default: "markdown", null: false
+    t.string "source", default: "", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_pins_on_conversation_id"
+    t.index ["message_id", "block_index"], name: "index_pins_on_message_id_and_block_index", unique: true
+    t.index ["message_id"], name: "index_pins_on_message_id"
+  end
+
   create_table "projects", force: :cascade do |t|
     t.integer "group_id", null: false
     t.string "name"
@@ -122,6 +137,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations"
   add_foreign_key "participants", "conversations"
+  add_foreign_key "pins", "conversations"
+  add_foreign_key "pins", "messages", on_delete: :nullify
   add_foreign_key "projects", "groups"
   add_foreign_key "tool_calls", "messages"
 end

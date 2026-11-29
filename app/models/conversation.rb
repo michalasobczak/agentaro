@@ -5,6 +5,7 @@ class Conversation < ApplicationRecord
   has_many :messages, -> { order(:id) }, dependent: :destroy
   has_many :cli_sessions, dependent: :destroy
   has_many :participants, dependent: :destroy
+  has_many :pins, dependent: :delete_all # SPEC 011
 
   validates :provider_key, presence: true
   validates :mode, inclusion: { in: %w[single channel] }

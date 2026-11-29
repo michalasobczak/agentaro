@@ -11,6 +11,7 @@ class Message < ApplicationRecord
 
   belongs_to :conversation, touch: true # conversation.updated_at = last activity
   has_many :tool_calls, -> { order(:id) }, dependent: :destroy
+  has_many :pins # SPEC 011 (the database keeps the snapshot when a message goes)
 
   validates :role, inclusion: { in: ROLES }
   validates :status, inclusion: { in: STATUSES }
@@ -28,6 +29,9 @@ class Message < ApplicationRecord
   def vote_result? = kind == "vote_result"
   # A card written by the app or on its request, not a turn of the discussion.
   def card? = analysis? || conclusion? || vote_result?
+
+  # SPEC 011: blocks of finished owner and model messages can be pinned (not while streaming).
+  def pinnable? = status == "ok" && %w[user assistant].include?(role) && !command? && content.present?
 
   # Who wrote it: "You" or the CLI (and model) that produced the answer (SPEC 006 G5).
   def author_label

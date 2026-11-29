@@ -1,6 +1,6 @@
 <% content_for(:title) { @conversation.display_title } %>
 <%= turbo_stream_from @conversation %>
-<div class="chat">
+<%= tag.div class: "chat", data: { controller: "pins", pins_url_value: conversation_pins_path(@conversation) } do %>
   <%# Header and participant bar stay pinned while the thread scrolls. %>
   <div class="chat-top">
   <header class="chat-head">
@@ -13,6 +13,7 @@
       </div>
     </div>
     <div class="chat-head-actions">
+      <%= render "pins/count", conversation: @conversation %>
       <% unless @conversation.archived? %>
         <%= render(@conversation.channel? ? "channels/analyze" : "conversations/switcher", conversation: @conversation) %>
       <% end %>
@@ -21,11 +22,13 @@
   </header>
   <%= render "channels/participants", conversation: @conversation if @conversation.channel? %>
   </div>
+  <div class="chat-columns">
+  <div class="chat-main">
   <div class="thread" id="messages">
     <% if @conversation.messages.empty? %>
       <p class="empty" id="empty-thread"><%= @conversation.channel? ? "Ask the channel something — every participant decides whether to speak. Address one with @#{@conversation.participants.map(&:handle).join(', @')}." : "Write something below to get started." %></p>
     <% end %>
-    <%= render partial: "messages/message", collection: @conversation.messages, as: :message %>
+    <%= render partial: "messages/message", collection: @conversation.messages.includes(:pins, :tool_calls), as: :message %>
   </div>
   <% if @conversation.archived? %>
     <div class="archived-banner">
@@ -35,4 +38,9 @@
   <% else %>
     <%= render "conversations/composer", conversation: @conversation %>
   <% end %>
-</div>
+  </div>
+  <div class="chat-resizer" role="separator" aria-orientation="vertical" title="Drag to change the width (double-click resets)"
+       data-action="pointerdown->pins#startResize dblclick->pins#resetSize"></div>
+  <%= render "pins/panel", conversation: @conversation %>
+  </div>
+<% end %>

@@ -5,6 +5,10 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **Pinned paragraphs (SPEC 011)** — every block of a finished message (paragraph, list, table,
+  code, heading, quote) can be pinned; pins panel beside the thread with Text and Table views, jump
+  back with highlight, unpin, drag to reorder, "Copy all" as markdown, live across tabs, drawer on
+  narrow windows; drag handle for the widths of the chat and the panel (remembered per browser).
 - **Channel commands (SPEC 010)** — `/stop`, `/conclude` (`/decide`, `/final`) with a closing round
   and a Conclusion card, `/vote` with proposals A-C, ballots and a result card (tally, winner or tie),
   `@all stop` / `@all <question>`; `/` command menu and `@` participant menu in the composer;
