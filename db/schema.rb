@@ -1,0 +1,81 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
+  create_table "cli_providers", force: :cascade do |t|
+    t.string "key"
+    t.string "name"
+    t.string "command"
+    t.boolean "enabled"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_cli_providers_on_key"
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.string "title"
+    t.string "mode"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "provider_key"
+    t.index ["project_id"], name: "index_conversations_on_project_id"
+  end
+
+  create_table "groups", force: :cascade do |t|
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_groups_on_name"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.string "role"
+    t.string "author"
+    t.text "content"
+    t.string "provider"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "status", default: "ok", null: false
+    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+  end
+
+  create_table "projects", force: :cascade do |t|
+    t.integer "group_id", null: false
+    t.string "name"
+    t.string "working_dir"
+    t.text "shared_instructions"
+    t.json "allowed_providers"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_projects_on_group_id"
+  end
+
+  create_table "tool_calls", force: :cascade do |t|
+    t.integer "message_id", null: false
+    t.string "name"
+    t.json "arguments"
+    t.string "status"
+    t.text "result"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "call_id"
+    t.index ["call_id"], name: "index_tool_calls_on_call_id"
+    t.index ["message_id"], name: "index_tool_calls_on_message_id"
+  end
+
+  add_foreign_key "conversations", "projects"
+  add_foreign_key "messages", "conversations"
+  add_foreign_key "projects", "groups"
+  add_foreign_key "tool_calls", "messages"
+end

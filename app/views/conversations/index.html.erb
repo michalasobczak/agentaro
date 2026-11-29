@@ -1,0 +1,12 @@
+<% content_for(:title) { "Rozmowy" } %>
+<h1>Rozmowy</h1>
+<% if @conversations.empty? %>
+  <p class="empty">Brak rozmów. <%= link_to "Zacznij nową", new_conversation_path %>.</p>
+<% else %>
+  <ul style="padding-left:18px">
+    <% @conversations.each do |c| %>
+      <li style="margin:6px 0"><%= link_to (c.title.presence || "Rozmowa ##{c.id}"), c %>
+        <span class="meta">· <%= c.project.name %> · <%= c.provider_key %></span></li>
+    <% end %>
+  </ul>
+<% end %>

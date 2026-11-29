@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+# Fake CLI do testow kontraktowych. Wypisuje zawartosc pliku z ENV["FAKE_TRANSCRIPT"]
+# i konczy sie kodem ENV["FAKE_EXIT"] (domyslnie 0). Stderr: ENV["FAKE_STDERR"].
+path = ENV["FAKE_TRANSCRIPT"]
+puts File.read(path) if path && File.exist?(path)
+$stderr.puts ENV["FAKE_STDERR"] if ENV["FAKE_STDERR"]
+exit Integer(ENV.fetch("FAKE_EXIT", "0"))

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <title><%= content_for(:title) || "Agentaro" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">Agentaro</div>
+        <%= link_to "+ Nowa rozmowa", new_conversation_path, class: "btn-new" %>
+        <nav>
+          <% Conversation.includes(:project).order(created_at: :desc).limit(50).each do |c| %>
+            <%= link_to (c.title.presence || "Rozmowa ##{c.id}"), c, class: ("active" if current_page?(c)) %>
+          <% end %>
+        </nav>
+      </aside>
+      <main class="main">
+        <% if notice %><div class="flash notice"><%= notice %></div><% end %>
+        <% if alert %><div class="flash alert"><%= alert %></div><% end %>
+        <%= yield %>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+<% content_for(:title) { "Nowa rozmowa" } %>
+<h1>Nowa rozmowa</h1>
+<p class="meta">Wybierz projekt i model, potem napisz pierwszą wiadomość.</p>
+<%= form_with model: @conversation, class: "form" do |f| %>
+  <% if @conversation.errors.any? %>
+    <ul class="errors"><% @conversation.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+  <% end %>
+  <div><%= f.label :title, "Tytuł (opcjonalnie)" %><%= f.text_field :title %></div>
+  <div><%= f.label :project_id, "Projekt" %><%= f.collection_select :project_id, @projects, :id, :name %></div>
+  <div><%= f.label :provider_key, "Model (CLI)" %><%= f.select :provider_key, @providers.map { |p| [p.name, p.key] } %></div>
+  <div class="actions"><%= f.submit "Utwórz rozmowę" %></div>
+<% end %>

@@ -1,0 +1,40 @@
+<% content_for(:title) { @conversation.title.presence || "Rozmowa" } %>
+<h1><%= @conversation.title.presence || "Rozmowa ##{@conversation.id}" %></h1>
+<div class="meta"><%= @conversation.project.name %> · <%= @conversation.provider.name rescue @conversation.provider_key %></div>
+
+<div class="thread">
+  <% if @conversation.messages.empty? %>
+    <p class="empty">Napisz coś poniżej, żeby zacząć.</p>
+  <% end %>
+  <% @conversation.messages.each do |m| %>
+    <div class="msg <%= m.role %> <%= 'error' if m.status == 'error' %>">
+      <div class="role"><%= m.role == "user" ? "Ty" : @conversation.provider_key %></div>
+      <div class="content"><%= m.content %></div>
+      <% m.tool_calls.each do |tc| %>
+        <details class="tool">
+          <summary>
+            <strong><%= tc.name %></strong>
+            <span class="pill <%= tc.status %>"><%= tc.status %></span>
+          </summary>
+          <div class="body">
+            <% if tc.arguments.present? %>
+              <div class="meta">Argumenty</div>
+              <pre><%= tc.arguments.is_a?(Hash) ? JSON.pretty_generate(tc.arguments) : tc.arguments.to_s %></pre>
+            <% end %>
+            <% if tc.result.present? %>
+              <div class="meta">Wynik</div>
+              <pre><%= tc.result %></pre>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<div class="composer">
+  <%= form_with url: conversation_messages_path(@conversation), method: :post do |f| %>
+    <%= text_area_tag :content, nil, placeholder: "Napisz wiadomość…", required: true %>
+    <button type="submit">Wyślij</button>
+  <% end %>
+</div>
