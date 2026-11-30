@@ -500,3 +500,19 @@ a:hover { text-decoration-color: currentColor; }
 details.participant > summary { border-radius: 99px; }
 .pin-btn { filter: grayscale(1); }
 .msg-block.pinned { box-shadow: -3px 0 0 var(--muted); }
+
+/* SPEC 014 (measured against the reference): 16px antialiased system font, 28px reading lines,
+   sidebar the color of the page with a hairline, composer 28px radius with a light border. */
+html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+.sidebar { border-right: 1px solid var(--line); }
+.tree-conv, .side-link, .sidebar > form.button_to .btn-block { font-size: 14px; }
+.msg .content, .msg .markdown { font-size: 16px; line-height: 1.75; }
+.msg.user .content { line-height: 1.5; }
+.composer form { border: 1px solid var(--line); border-radius: 28px; background: var(--panel);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .04), 0 2px 8px rgba(0, 0, 0, .04), 0 4px 80px 8px rgba(0, 0, 0, .024); }
+.composer textarea { font-size: 16px; line-height: 1.5; }
+.markdown code, code { font-size: .875em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) .composer form { box-shadow: inset 0 0 1px rgba(255, 255, 255, .2); }
+}
+:root[data-mode="dark"] .composer form { box-shadow: inset 0 0 1px rgba(255, 255, 255, .2); }

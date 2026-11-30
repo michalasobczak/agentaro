@@ -4,9 +4,9 @@
 
 /* ---------- shape and font tokens ---------- */
 :root {
-  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --font-ui: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --fs: 15px; --lh: 1.6; --gap: 22px; --radius: 18px; --radius-sm: 10px;
+  --fs: 16px; --lh: 1.5; --gap: 22px; --radius: 18px; --radius-sm: 10px;
   --shadow: 0 4px 20px rgba(0, 0, 0, .08);
   --thread-max: 760px;
 }
@@ -15,16 +15,16 @@
 /* light */
 :root {
   color-scheme: light;
-  --bg: #ffffff; --panel: #ffffff; --side: #f9f9f9; --text: #0d0d0d; --muted: #5d5d5d;
-  --line: #e5e5e5; --user: #f1f1f1; --accent: #0d0d0d; --accent-text: #ffffff;
+  --bg: #fcfcfc; --panel: #ffffff; --side: #fcfcfc; --text: #0d0d0d; --muted: #5d5d5d;
+  --line: #e3e3e3; --user: #f0f0f0; --accent: #0d0d0d; --accent-text: #ffffff;
   --err: #b3261e; --err-bg: #fdecea; --on-err: #ffffff; --ok: #1d6b34; --ok-bg: #dcf3e1;
   --warn: #7a5000; --warn-bg: #fff3d6;
 }
 /* dark */
 :root[data-mode="dark"] {
   color-scheme: dark;
-  --bg: #212121; --panel: #2f2f2f; --side: #181818; --text: #ececec; --muted: #b4b4b4;
-  --line: #3d3d3d; --user: #303030; --accent: #ececec; --accent-text: #0d0d0d;
+  --bg: #000000; --panel: #212121; --side: #000000; --text: #ffffff; --muted: #afafaf;
+  --line: #2e2e2e; --user: #212121; --accent: #ffffff; --accent-text: #0d0d0d;
   --err: #ff8a80; --err-bg: #3a1d1b; --on-err: #2a0b08; --ok: #8fd9a0; --ok-bg: #1b3322;
   --warn: #f2c46b; --warn-bg: #3a2e12;
   --shadow: 0 4px 20px rgba(0, 0, 0, .35);
@@ -32,8 +32,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-mode="light"]) {
     color-scheme: dark;
-  --bg: #212121; --panel: #2f2f2f; --side: #181818; --text: #ececec; --muted: #b4b4b4;
-  --line: #3d3d3d; --user: #303030; --accent: #ececec; --accent-text: #0d0d0d;
+  --bg: #000000; --panel: #212121; --side: #000000; --text: #ffffff; --muted: #afafaf;
+  --line: #2e2e2e; --user: #212121; --accent: #ffffff; --accent-text: #0d0d0d;
   --err: #ff8a80; --err-bg: #3a1d1b; --on-err: #2a0b08; --ok: #8fd9a0; --ok-bg: #1b3322;
   --warn: #f2c46b; --warn-bg: #3a2e12;
     --shadow: 0 4px 20px rgba(0, 0, 0, .35);
