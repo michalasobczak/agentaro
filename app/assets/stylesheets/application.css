@@ -516,3 +516,9 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
   :root:not([data-mode="light"]) .composer form { box-shadow: inset 0 0 1px rgba(255, 255, 255, .2); }
 }
 :root[data-mode="dark"] .composer form { box-shadow: inset 0 0 1px rgba(255, 255, 255, .2); }
+
+/* SPEC 014 + 011: answers have no card padding any more, so the pin button sits inside the paragraph's
+   own right edge (a button outside it fell off-screen whenever the thread was full width). */
+.msg:not(.user) .msg-block { padding-right: 30px; }
+.msg:not(.user) .pin-btn { right: 0; }
+@media (max-width: 760px) { .msg:not(.user) .pin-btn { right: 0; top: 0; } }
