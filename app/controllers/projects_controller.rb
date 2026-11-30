@@ -56,6 +56,6 @@ class ProjectsController < ApplicationController
   def load_groups = @groups = Group.active.ordered
 
   def project_params
-    params.require(:project).permit(:group_id, :name, :working_dir, :shared_instructions, :permission_mode)
+    params.require(:project).permit(:group_id, :name, :working_dir, :shared_instructions, :permission_mode, cli_prompts: {})
   end
 end

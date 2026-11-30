@@ -19,9 +19,23 @@ class Project < ApplicationRecord
   validates :name, presence: true
   validates :working_dir, presence: true
   validates :permission_mode, inclusion: { in: PERMISSION_MODES }
+  validates :shared_instructions, length: { maximum: Instructions::MAX_LENGTH }
   validate :working_dir_must_be_existing_absolute_dir
+  validate :cli_prompts_within_limit
+
+  # SPEC 013 G2: the project's own prompt for one CLI.
+  def cli_prompt(provider_key) = (cli_prompts || {})[provider_key.to_s].presence
+
+  def cli_prompts=(value)
+    super(value.to_h.transform_keys(&:to_s).transform_values { |v| v.to_s.strip }.reject { |_, v| v.empty? })
+  end
 
   private
+
+  def cli_prompts_within_limit
+    return unless (cli_prompts || {}).values.any? { |v| v.to_s.length > Instructions::MAX_LENGTH }
+    errors.add(:cli_prompts, "are too long (at most #{Instructions::MAX_LENGTH} characters each)")
+  end
 
   # "~" expanded, trailing "/" removed (SPEC 004 G6). Relative paths are not guessed.
   def normalize_working_dir

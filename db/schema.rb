@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -19,6 +19,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "default_model"
+    t.text "system_prompt"
     t.index ["key"], name: "index_cli_providers_on_key"
   end
 
@@ -30,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "draft_discarded", default: false, null: false
+    t.string "instructions_digest"
     t.index ["conversation_id", "provider_key"], name: "index_cli_sessions_on_conversation_id_and_provider_key", unique: true
     t.index ["conversation_id"], name: "index_cli_sessions_on_conversation_id"
   end
@@ -116,6 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_220000) do
     t.integer "position"
     t.boolean "collapsed", default: false, null: false
     t.datetime "archived_at"
+    t.json "cli_prompts", default: {}, null: false
     t.index ["group_id", "position"], name: "index_projects_on_group_id_and_position"
     t.index ["group_id"], name: "index_projects_on_group_id"
   end

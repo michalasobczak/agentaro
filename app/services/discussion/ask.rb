@@ -29,10 +29,14 @@ module Discussion
       resume = session.session_id.present?
       used = session.session_id || (SecureRandom.uuid if adapter.class.assigns_session_id?)
       reported = nil
-      adapter.stream(prompt: Prompt.for_participant(@conversation, session, upto: @upto, instruction: @instruction),
+      combined = Prompt.system_prompt(@conversation, @participant)
+      text = Instructions.deliver(adapter.class, session, combined: combined, resume: resume,
+                                  legacy: Prompt.system_prompt(@conversation, @participant, cli: false),
+                                  prompt: Prompt.for_participant(@conversation, session, upto: @upto, instruction: @instruction))
+      adapter.stream(prompt: text,
                      cwd: @conversation.project.working_dir, session_id: used, resume: resume,
                      model: @participant.effective_model, permission_mode: @conversation.project.permission_mode,
-                     system_prompt: Prompt.system_prompt(@conversation, @participant),
+                     system_prompt: combined,
                      on_spawn: ->(pid) { @runner.spawned(self, pid) }) do |event|
         case event.type
         when :session then reported = event.text
@@ -45,7 +49,7 @@ module Discussion
         end
       end
       if @got_output
-        session.update!(session_id: reported.presence || session.session_id || used,
+        session.update!(session_id: reported.presence || session.session_id || used, # with instructions_digest
                         last_seen_message_id: @upto, draft_discarded: false)
       end
     rescue StandardError => e

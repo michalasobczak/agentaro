@@ -37,10 +37,14 @@ module Discussion
       resume = @session.session_id.present?
       @used_session_id = @session.session_id || (SecureRandom.uuid if adapter.class.assigns_session_id?)
 
-      adapter.stream(prompt: Prompt.for_participant(@conversation, @session, upto: @upto, instruction: @instruction),
+      combined = Prompt.system_prompt(@conversation, @participant)
+      text = Instructions.deliver(adapter.class, @session, combined: combined, resume: resume,
+                                  legacy: Prompt.system_prompt(@conversation, @participant, cli: false),
+                                  prompt: Prompt.for_participant(@conversation, @session, upto: @upto, instruction: @instruction))
+      adapter.stream(prompt: text,
                      cwd: @conversation.project.working_dir, session_id: @used_session_id, resume: resume,
                      model: model, permission_mode: @conversation.project.permission_mode,
-                     system_prompt: Prompt.system_prompt(@conversation, @participant),
+                     system_prompt: combined,
                      on_spawn: ->(pid) { @race.spawned(self, pid) }) { |event| handle(event) }
       decide(final: true)
       finish

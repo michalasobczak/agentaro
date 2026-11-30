@@ -16,6 +16,7 @@ Rails.application.routes.draw do
   get "directories" => "directories#index", as: :directories
   get "archive" => "archive#index", as: :archive
   get "providers/:key/models" => "providers#models", as: :provider_models
+  resources :cli_providers, only: %i[index update], path: "clis" # SPEC 013
 
   resources :conversations, only: %i[index new create show update destroy] do
     member do

@@ -409,3 +409,13 @@ details.participant.muted .participant-name { text-decoration: line-through; }
 .chat-resizer:hover::after, body.resizing .chat-resizer::after { opacity: 1; background: var(--accent); }
 body.resizing { cursor: col-resize; user-select: none; }
 @media (max-width: 1199px) { .chat-resizer { display: none; } .chat .thread, .chat .composer { max-width: 900px; } }
+
+/* SPEC 013: system prompts per CLI */
+.cli-card .card-head { flex-wrap: wrap; gap: 8px; }
+.cli-form { margin-top: 4px; max-width: none; }
+.ok-text { color: var(--ok); }
+.err-text { color: var(--err); }
+details.cli-prompts > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
+details.cli-prompts[open] { display: flex; flex-direction: column; gap: 12px; }
+.custom-prompt { color: var(--accent); }
+.participant .custom-prompt { font-size: 12px; }

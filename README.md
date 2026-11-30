@@ -68,6 +68,10 @@ bin/rails test
   whatever runs; `@claude`, `@codex`, `@opencode` give one participant the floor directly.
   The participant bar shows each one's state and lets you change models, add or remove CLIs;
   "Analyze" writes a cross-analysis (agreement, contradictions, open points with `#n` references).
+- **System prompt per CLI** — the **CLIs** page (sidebar footer) holds a system prompt and default model
+  for each CLI, used in every project; the project form adds per-CLI instructions for that project.
+  Order: CLI prompt, shared project instructions, project prompt for the CLI, channel rules. Codex and
+  OpenCode get changed instructions once in front of the next message of a running session.
 - **Pinned paragraphs** — hover any paragraph, list, table or code block of a message and press 📌:
   it goes to the panel on the right (as text or as a table), stays after reload, links back to its
   place, can be reordered by dragging and copied as markdown. Drag the handle between the chat and
@@ -173,3 +177,5 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [009](specs/009-discussion-channel.md) | Discussion channel with all models | closed |
 | [010](specs/010-channel-commands.md) | Channel commands: stop, conclude, vote, "/" menu, mute | closed |
 | [011](specs/011-pinned-paragraphs.md) | Pinned paragraphs panel, adjustable widths | closed |
+| [012](specs/012-grok-adapter.md) | Grok adapter (Grok Build CLI) | closed, waiting for sign-in |
+| [013](specs/013-cli-system-prompts.md) | System prompt per CLI | closed |

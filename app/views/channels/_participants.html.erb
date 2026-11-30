@@ -7,6 +7,7 @@
         <span class="dot"></span>
         <span class="participant-name"><%= p.name %></span>
         <% if p.effective_model.present? %><span class="participant-model"><%= p.effective_model %></span><% end %>
+        <% if Instructions.custom?(conversation.project, p.provider_key) %><span class="custom-prompt" title="Custom prompt: <%= Instructions.build(conversation.project, p.provider_key) %>">✎</span><% end %>
         <% if p.muted? %><span class="participant-state">muted</span><% elsif states[p.state].present? %><span class="participant-state"><%= states[p.state] %></span><% end %>
       </summary>
       <div class="participant-pop">

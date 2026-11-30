@@ -56,7 +56,8 @@ module Discussion
       parts.join("\n\n---\n\n")
     end
 
-    def system_prompt(conversation, participant)
+    # cli: false = what sessions got before SPEC 013 (project instructions and channel rules only).
+    def system_prompt(conversation, participant, cli: true)
       others = conversation.participants.reject { |p| p.id == participant.id }
                            .map { |p| "#{p.label} (@#{p.handle})" }
       instructions = <<~TEXT
@@ -69,7 +70,7 @@ module Discussion
         Use tools only when they really help, and keep it quick.
         If you have nothing worth adding right now, answer exactly PASS and nothing else.
       TEXT
-      [conversation.project.shared_instructions.presence, instructions].compact.join("\n\n")
+      Instructions.build(conversation.project, participant.provider_key, rules: instructions, cli: cli)
     end
 
     def conclude_instruction(focus)

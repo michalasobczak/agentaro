@@ -40,6 +40,7 @@
         </nav>
         <div class="sidebar-foot">
           <%= link_to "Archive", archive_path, class: ("active" if current_page?(archive_path)) %>
+          <%= link_to "CLIs", cli_providers_path, class: ("active" if current_page?(cli_providers_path)) %>
           <%= render "layouts/appearance", appearance: appearance %>
         </div>
       </aside>

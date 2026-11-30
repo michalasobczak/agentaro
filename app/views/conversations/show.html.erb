@@ -10,6 +10,10 @@
         <%= @conversation.project.group.name %> / <%= link_to @conversation.project.name, project_path(@conversation.project) %>
         · permissions: <code><%= @conversation.project.permission_mode %></code>
         <% if @conversation.channel? %>· channel — the first to start speaking takes the floor<% end %>
+        <% if !@conversation.channel? && Instructions.custom?(@conversation.project, @conversation.provider_key) %>
+          · <%= link_to "custom prompt", cli_providers_path(anchor: "cli-#{@conversation.provider_key}"), class: "custom-prompt",
+                title: Instructions.build(@conversation.project, @conversation.provider_key) %>
+        <% end %>
       </div>
     </div>
     <div class="chat-head-actions">

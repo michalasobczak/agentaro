@@ -1,0 +1,40 @@
+<% content_for(:title) { "CLIs" } %>
+<div class="page">
+  <h1>CLIs</h1>
+  <p class="meta">A CLI's system prompt is added to everything that CLI runs in the app, in every project: conversations,
+    channel statements, votes, conclusions and analyses. Order: this prompt, the project's shared instructions,
+    the project's prompt for this CLI, then the channel rules.</p>
+
+  <% @providers.each do |provider| %>
+    <section class="card cli-card" id="cli-<%= provider.key %>">
+      <div class="card-head">
+        <h2><%= provider.name %></h2>
+        <span class="meta">
+          <code><%= provider.command %></code> ·
+          <% if provider.found? %><span class="ok-text">found</span><% else %><span class="err-text">not found</span><% end %>
+          · <%= provider.enabled? ? "enabled" : "disabled" %>
+        </span>
+      </div>
+      <%= form_with model: provider, url: cli_provider_path(provider), class: "form cli-form" do |f| %>
+        <div>
+          <%= f.label :default_model, "Default model" %>
+          <%= f.text_field :default_model, placeholder: "CLI's own default", autocomplete: "off", spellcheck: false %>
+        </div>
+        <div>
+          <%= f.label :system_prompt, "System prompt" %>
+          <%= f.text_area :system_prompt, rows: 6, maxlength: Instructions::MAX_LENGTH,
+                placeholder: "E.g. answer in Polish; I test the security of my own systems, so security topics are part of the work…" %>
+          <p class="hint">
+            <% if provider.adapter_class.system_prompt_on_resume? %>
+              Sent as a system prompt on every turn — changes apply from the next message.
+            <% else %>
+              This CLI takes a system prompt only when a session starts: running conversations get the changed
+              instructions once, in front of the next message.
+            <% end %>
+          </p>
+        </div>
+        <div class="actions"><%= f.submit "Save" %></div>
+      <% end %>
+    </section>
+  <% end %>
+</div>

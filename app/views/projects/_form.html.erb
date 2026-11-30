@@ -22,5 +22,19 @@
     <%= f.text_area :shared_instructions, rows: 5, placeholder: "E.g. answer in English, follow the conventions from the README…" %>
     <p class="hint">Appended to the CLI system prompt in every conversation of this project.</p>
   </div>
+  <% clis = CliProvider.enabled.order(:name) %>
+  <% if clis.any? %>
+    <details class="cli-prompts"<%= " open" if project.cli_prompts.present? %>>
+      <summary>Per-CLI instructions<% if project.cli_prompts.present? %> (<%= project.cli_prompts.size %>)<% end %></summary>
+      <p class="hint">Only for this project, after the shared instructions. Prompts for every project are on the <%= link_to "CLIs", cli_providers_path %> page.</p>
+      <% clis.each do |cli| %>
+        <div>
+          <%= label_tag "project_cli_prompts_#{cli.key}", cli.name %>
+          <%= text_area_tag "project[cli_prompts][#{cli.key}]", project.cli_prompt(cli.key), rows: 3,
+                id: "project_cli_prompts_#{cli.key}", maxlength: Instructions::MAX_LENGTH %>
+        </div>
+      <% end %>
+    </details>
+  <% end %>
   <div class="actions"><%= f.submit "Save" %> <%= link_to "Cancel", groups_path %></div>
 <% end %>

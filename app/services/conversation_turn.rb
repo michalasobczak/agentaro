@@ -106,10 +106,14 @@ class ConversationTurn
     session_id ||= SecureRandom.uuid if adapter.class.assigns_session_id?
     @used_session_id = session_id
 
-    adapter.stream(prompt: prompt, cwd: project.working_dir,
+    combined = Instructions.build(project, provider.key)
+    text = Instructions.deliver(adapter.class, @session, combined: combined,
+                                legacy: Instructions.build(project, provider.key, cli: false),
+                                prompt: prompt, resume: resume)
+    adapter.stream(prompt: text, cwd: project.working_dir,
                    session_id: session_id, resume: resume, model: model,
                    permission_mode: project.permission_mode,
-                   system_prompt: project.shared_instructions,
+                   system_prompt: combined,
                    on_spawn: ->(pid) { spawned(pid) }) { |event| handle(event) }
 
     @assistant.content = @committed.presence || "(no answer)"

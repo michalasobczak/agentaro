@@ -11,6 +11,7 @@ module Cli
     def self.streams_deltas? = true
     def self.reports_denials? = true
     def self.assigns_session_id? = true
+    def self.system_prompt_on_resume? = true # --append-system-prompt on every turn
     def self.models(_command) = MODEL_ALIASES
 
     def stream(prompt:, cwd:, session_id: nil, resume: false, model: nil, permission_mode: nil,

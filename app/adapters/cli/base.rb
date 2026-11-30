@@ -31,6 +31,7 @@ module Cli
     def self.streams_deltas? = false      # emits :text_delta while generating
     def self.reports_denials? = false     # emits :tool_denied
     def self.assigns_session_id? = false  # accepts an app-chosen session id for a new session
+    def self.system_prompt_on_resume? = false # takes the system prompt also when resuming (SPEC 013)
 
     # Model suggestions for the switcher; [] = free text only.
     def self.models(_command) = []

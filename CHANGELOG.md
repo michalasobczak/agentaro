@@ -5,6 +5,10 @@ What was actually built. Intent and scope live in `specs/`.
 ## 2026-11-29
 
 ### Added
+- **System prompt per CLI (SPEC 013)** — CLIs page with a system prompt and default model per CLI,
+  per-CLI instructions in the project form, one combined prompt for turns, channel races, votes,
+  conclusions and analyses; "Updated instructions" once for Codex/OpenCode sessions after a change;
+  "custom prompt" marker in the conversation header and the participant bar.
 - **Pinned paragraphs (SPEC 011)** — every block of a finished message (paragraph, list, table,
   code, heading, quote) can be pinned; pins panel beside the thread with Text and Table views, jump
   back with highlight, unpin, drag to reorder, "Copy all" as markdown, live across tabs, drawer on

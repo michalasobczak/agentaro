@@ -31,7 +31,7 @@ module Discussion
       adapter.stream(prompt: prompt, cwd: @channel.project.working_dir,
                      session_id: session_id, resume: false, model: @message.model,
                      permission_mode: @channel.project.permission_mode,
-                     system_prompt: @channel.project.shared_instructions) { |e| @writer.handle(e) }
+                     system_prompt: Instructions.build(@channel.project, provider.key)) { |e| @writer.handle(e) }
       @writer.finish!
     rescue StandardError => e
       @writer.finish!(error: "CLI error: #{e.message}")
