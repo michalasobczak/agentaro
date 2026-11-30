@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= action_cable_meta_tag %>
+    <%= yield :head %>
 <%# SPEC 008: resolve "auto" before first paint and follow OS changes live. %>
 <script>
   (function () {

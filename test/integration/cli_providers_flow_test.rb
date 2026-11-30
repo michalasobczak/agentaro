@@ -22,6 +22,18 @@ class CliProvidersFlowTest < ActionDispatch::IntegrationTest
     assert_equal "Answer in Polish.", @claude.reload.system_prompt
   end
 
+# Owner report: after saving, the old prompt showed until a reload (stale Turbo copy of the page).
+test "saving from the page replaces the card with the saved prompt; the page is never cached" do
+  get cli_providers_path
+  assert_select "meta[name=turbo-cache-control][content=no-cache]"
+  patch cli_provider_path(@claude), params: { cli_provider: { system_prompt: "New prompt." } },
+                                    headers: { "Accept" => "text/vnd.turbo-stream.html" }
+  assert_response :success
+  assert_match %(action="replace" target="cli-claude_code"), response.body
+  assert_match "New prompt.", response.body
+  assert_match "Saved.", response.body
+end
+
   test "per-CLI project prompts are saved from the project form" do
     get edit_project_path(@project)
     assert_select "textarea[name='project[cli_prompts][claude_code]']"

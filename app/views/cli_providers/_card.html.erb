@@ -1,0 +1,35 @@
+<%# SPEC 013: one CLI; replaced in place after saving. %>
+<section class="card cli-card" id="cli-<%= provider.key %>">
+  <div class="card-head">
+    <h2><%= provider.name %></h2>
+    <span class="meta">
+      <code><%= provider.command %></code> ·
+      <% if provider.found? %><span class="ok-text">found</span><% else %><span class="err-text">not found</span><% end %>
+      · <%= provider.enabled? ? "enabled" : "disabled" %>
+    </span>
+  </div>
+  <%= form_with model: provider, url: cli_provider_path(provider), class: "form cli-form" do |f| %>
+    <div>
+      <%= f.label :default_model, "Default model" %>
+      <%= f.text_field :default_model, placeholder: "CLI's own default", autocomplete: "off", spellcheck: false %>
+    </div>
+    <div>
+      <%= f.label :system_prompt, "System prompt" %>
+      <%= f.text_area :system_prompt, rows: 6, maxlength: Instructions::MAX_LENGTH,
+            placeholder: "E.g. answer in Polish; I test the security of my own systems, so security topics are part of the work…" %>
+      <p class="hint">
+        <% if provider.adapter_class.system_prompt_on_resume? %>
+          Sent as a system prompt on every turn — changes apply from the next message.
+        <% else %>
+          This CLI takes a system prompt only when a session starts: running conversations get the changed
+          instructions once, in front of the next message.
+        <% end %>
+      </p>
+    </div>
+    <div class="actions">
+      <%= f.submit "Save" %>
+      <% if local_assigns[:notice] %><span class="ok-text cli-saved"><%= notice %></span><% end %>
+      <% if provider.errors.any? %><span class="err-text"><%= provider.errors.full_messages.to_sentence %></span><% end %>
+    </div>
+  <% end %>
+</section>
