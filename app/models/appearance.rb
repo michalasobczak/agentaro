@@ -1,25 +1,19 @@
-# SPEC 008: the owner's theme and mode, stored in cookies (decision 1).
-# `variant` is the resolved light/dark: fixed for light/dark, for auto the last value the
-# browser reported (cookie), corrected before first paint by an inline script in the layout.
+# SPEC 014: the owner's light/dark/auto mode, stored in a cookie. Themes (SPEC 008) are gone;
+# their old cookies are dropped by ApplicationController.
 class Appearance
-  THEMES = %w[default hacker manager dev night black solarized].freeze
   MODES = %w[light dark auto].freeze
-  VARIANTS = %w[light dark].freeze
-  COOKIE_THEME = "agentaro_theme"
   COOKIE_MODE = "agentaro_mode"
-  COOKIE_VARIANT = "agentaro_variant"
+  STALE_COOKIES = %w[agentaro_theme agentaro_variant].freeze
 
-  attr_reader :theme, :mode, :variant
+  attr_reader :mode
 
   def self.from_cookies(cookies)
-    new(theme: cookies[COOKIE_THEME], mode: cookies[COOKIE_MODE], variant: cookies[COOKIE_VARIANT])
+    new(mode: cookies[COOKIE_MODE])
   end
 
-  def initialize(theme: nil, mode: nil, variant: nil)
-    @theme = THEMES.include?(theme) ? theme : "default"
+  def initialize(mode: nil)
     @mode = MODES.include?(mode) ? mode : "auto"
-    @variant = @mode == "auto" ? (VARIANTS.include?(variant) ? variant : "light") : @mode
   end
 
-  def html_data = { theme: theme, mode: mode, variant: variant }
+  def html_data = { mode: mode }
 end

@@ -1,0 +1,41 @@
+/* SPEC 014: one neutral ChatGPT-style look, light and dark only.
+   <html data-mode> is light, dark or auto (follows the OS, no JS needed).
+   test/models/theme_contrast_test.rb checks the contrast of both color blocks. */
+
+/* ---------- shape and font tokens ---------- */
+:root {
+  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs: 15px; --lh: 1.6; --gap: 22px; --radius: 18px; --radius-sm: 10px;
+  --shadow: 0 4px 20px rgba(0, 0, 0, .08);
+  --thread-max: 760px;
+}
+
+/* ---------- color tokens ---------- */
+/* light */
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --panel: #ffffff; --side: #f9f9f9; --text: #0d0d0d; --muted: #5d5d5d;
+  --line: #e5e5e5; --user: #f1f1f1; --accent: #0d0d0d; --accent-text: #ffffff;
+  --err: #b3261e; --err-bg: #fdecea; --on-err: #ffffff; --ok: #1d6b34; --ok-bg: #dcf3e1;
+  --warn: #7a5000; --warn-bg: #fff3d6;
+}
+/* dark */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #212121; --panel: #2f2f2f; --side: #181818; --text: #ececec; --muted: #b4b4b4;
+  --line: #3d3d3d; --user: #303030; --accent: #ececec; --accent-text: #0d0d0d;
+  --err: #ff8a80; --err-bg: #3a1d1b; --on-err: #2a0b08; --ok: #8fd9a0; --ok-bg: #1b3322;
+  --warn: #f2c46b; --warn-bg: #3a2e12;
+  --shadow: 0 4px 20px rgba(0, 0, 0, .35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    color-scheme: dark;
+  --bg: #212121; --panel: #2f2f2f; --side: #181818; --text: #ececec; --muted: #b4b4b4;
+  --line: #3d3d3d; --user: #303030; --accent: #ececec; --accent-text: #0d0d0d;
+  --err: #ff8a80; --err-bg: #3a1d1b; --on-err: #2a0b08; --ok: #8fd9a0; --ok-bg: #1b3322;
+  --warn: #f2c46b; --warn-bg: #3a2e12;
+    --shadow: 0 4px 20px rgba(0, 0, 0, .35);
+  }
+}

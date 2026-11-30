@@ -16,7 +16,7 @@ gems, run.
 | Groups & projects (collapse, drag & drop order, archive, delete) | done |
 | OpenCode adapter, choosing/switching CLI and model per conversation | done |
 | Codex adapter | done |
-| Themes (7, each light and dark) and light/dark/auto mode | done |
+| ChatGPT-style look, light/dark/auto mode (replaces the 7 themes) | done |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
 | Discussion channels (all CLIs in one natural thread, race for the floor) + cross-analysis | done |
 
@@ -82,9 +82,9 @@ bin/rails test
   ballots (`VOTE: B — reason`, no votes for one's own proposal) into a result card; `@all stop`
   stops, `@all <question>` makes everyone answer once. **Mute** (participant bar) keeps a CLI out
   of the discussion and hides from it everything written while it was muted.
-- **Appearance** — "Appearance" in the sidebar footer: themes default, hacker, manager, dev,
-  night, black and solarized, each with a light and a dark variant, and the mode light, dark or
-  auto (follows the OS, also live). Applied at once, remembered in cookies, rendered on first paint.
+- **Look** — a neutral ChatGPT-style chat: centered column, answers without bubbles, floating
+  composer with round send/stop buttons. The switch in the sidebar footer cycles Auto (follows the
+  OS), Light and Dark. On phones the sidebar is a drawer (☰).
 - **Choosing the CLI and model** — the conversation header has a CLI selector and a model field
   (with suggestions). A change applies from the next turn and leaves a note in the thread; every
   answer is labelled with the CLI and model that wrote it. Switching keeps context: a CLI that
@@ -173,9 +173,10 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [005](specs/005-conversation-flow.md) | One-click conversations, typing while answering, full permissions | closed |
 | [006](specs/006-opencode-and-model-switching.md) | OpenCode adapter, choosing/switching CLI and model | closed |
 | [007](specs/007-codex-adapter.md) | Codex adapter | closed |
-| [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed |
+| [008](specs/008-themes-and-color-modes.md) | Themes and light/dark/auto mode | closed, replaced by 014 |
 | [009](specs/009-discussion-channel.md) | Discussion channel with all models | closed |
 | [010](specs/010-channel-commands.md) | Channel commands: stop, conclude, vote, "/" menu, mute | closed |
 | [011](specs/011-pinned-paragraphs.md) | Pinned paragraphs panel, adjustable widths | closed |
 | [012](specs/012-grok-adapter.md) | Grok adapter (Grok Build CLI) | closed, waiting for sign-in |
 | [013](specs/013-cli-system-prompts.md) | System prompt per CLI | closed |
+| [014](specs/014-chatgpt-style-ui.md) | ChatGPT-style look | in progress (built) |

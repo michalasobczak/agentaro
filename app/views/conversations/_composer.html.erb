@@ -19,6 +19,6 @@
                   action: [("input->command-menu#update click->command-menu#update keydown->command-menu#keydown" if channel),
                            "keydown->composer#keydown"].compact.join(" ") } %>
     <%= render "conversations/turn_status", conversation: conversation %>
-    <button type="submit">Send</button>
+    <button type="submit" class="send" title="Send (Enter)" aria-label="Send">↑</button>
   <% end %>
 </div>

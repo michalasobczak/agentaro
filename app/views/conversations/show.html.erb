@@ -28,7 +28,7 @@
   </div>
   <div class="chat-columns">
   <div class="chat-main">
-  <div class="thread" id="messages">
+  <div class="thread<%= " channel-thread" if @conversation.channel? %>" id="messages">
     <% if @conversation.messages.empty? %>
       <p class="empty" id="empty-thread"><%= @conversation.channel? ? "Ask the channel something — every participant decides whether to speak. Address one with @#{@conversation.participants.map(&:handle).join(', @')}." : "Write something below to get started." %></p>
     <% end %>

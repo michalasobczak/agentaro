@@ -2,6 +2,14 @@
 
 What was actually built. Intent and scope live in `specs/`.
 
+## 2026-11-30
+
+### Changed
+- **ChatGPT-style look (SPEC 014)** — neutral grey palette in light and dark (auto follows the OS),
+  quiet sidebar (drawer on phones), centered thread with answers as plain text and the owner's
+  messages in grey bubbles, floating composer with round send (↑) and stop (■) buttons. The seven
+  SPEC 008 themes are removed; old theme cookies are dropped.
+
 ## 2026-11-29
 
 ### Added

@@ -1,25 +1,33 @@
 require "test_helper"
 
-# SPEC 008: the layout renders the stored theme/mode on <html> (first paint) and the selector.
+# SPEC 014: the layout renders the stored light/dark/auto mode on <html> (first paint) and the toggle.
 class AppearanceFlowTest < ActionDispatch::IntegrationTest
-  test "defaults to default theme in auto mode" do
+  test "defaults to auto mode with a single mode toggle and no theme picker" do
     get groups_path
-    assert_select "html[data-theme=default][data-mode=auto][data-variant=light]"
-    assert_select "details.appearance button[data-theme-value-param]", Appearance::THEMES.size + Appearance::MODES.size
-    assert_select "link[href*=themes]"
+    assert_select "html[data-mode=auto]"
+    assert_select "html[data-theme]", 0
+    assert_select "button.mode-toggle[data-controller=theme]", 1
+    assert_select "details.appearance", 0
+    assert_select "link[href*=tokens]"
+    assert_select "link[href*=themes]", 0
   end
 
-  test "stored theme and mode are rendered on first paint" do
-    cookies[Appearance::COOKIE_THEME] = "solarized"
+  test "stored mode is rendered on first paint, unknown values fall back" do
     cookies[Appearance::COOKIE_MODE] = "dark"
     get groups_path
-    assert_select "html[data-theme=solarized][data-mode=dark][data-variant=dark]"
+    assert_select "html[data-mode=dark]"
+
+    cookies[Appearance::COOKIE_MODE] = "<script>"
+    get groups_path
+    assert_select "html[data-mode=auto]"
   end
 
-  test "auto uses the last variant reported by the browser, unknown values fall back" do
-    cookies[Appearance::COOKIE_THEME] = "<script>"
-    cookies[Appearance::COOKIE_VARIANT] = "dark"
+  test "old theme cookies are dropped" do
+    cookies["agentaro_theme"] = "hacker"
+    cookies["agentaro_variant"] = "dark"
     get groups_path
-    assert_select "html[data-theme=default][data-mode=auto][data-variant=dark]"
+    assert_select "html[data-theme]", 0
+    assert_equal "", cookies["agentaro_theme"].to_s
+    assert_equal "", cookies["agentaro_variant"].to_s
   end
 end
