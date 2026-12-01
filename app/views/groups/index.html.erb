@@ -24,16 +24,15 @@
                   form: { data: { turbo_confirm: "Delete group \"#{g.name}\" with #{g.projects.size} projects and their conversations?" } } %>
           </div>
         </div>
-        <table class="table">
-          <thead><tr><th></th><th>Project</th><th>Directory</th><th>Permissions</th><th>Conversations</th><th></th></tr></thead>
+        <table class="table groups-table">
+          <thead><tr><th></th><th>Project</th><th>Permissions</th><th>Chats</th><th></th></tr></thead>
           <tbody data-controller="sortable" data-sortable-url-value="<%= reorder_projects_path %>"
                  data-sortable-group-value="projects-page" data-sortable-group-id-value="<%= g.id %>"
                  data-sortable-handle-value=".drag">
             <% projects.each do |p| %>
               <tr data-sortable-id="<%= p.id %>">
                 <td class="drag" title="Drag">⋮⋮</td>
-                <td><strong><%= link_to p.name, project_path(p) %></strong></td>
-                <td class="cell-path"><code><%= p.working_dir %></code></td>
+                <td><strong><%= link_to p.name, project_path(p), title: p.working_dir %></strong></td>
                 <td><code><%= p.permission_mode %></code></td>
                 <td><%= p.conversations.count(&:active?) %></td>
                 <td class="cell-actions">

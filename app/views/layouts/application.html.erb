@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <% appearance = Appearance.from_cookies(cookies) %>
-<html lang="en" <%= tag.attributes(data: appearance.html_data) %>>
+<html lang="en" <%= tag.attributes(data: appearance.html_data.merge(sidebar: ("closed" if cookies[:agentaro_sidebar] == "closed"))) %>>
   <head>
     <title><%= content_for(:title) || "Agentaro" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -16,13 +16,19 @@
       <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
       <label for="nav-toggle" class="nav-open" title="Menu">☰</label>
       <label for="nav-toggle" class="nav-backdrop"></label>
+      <button type="button" class="side-show" data-controller="sidebar" data-action="sidebar#toggle"
+              title="Show the sidebar" aria-label="Show the sidebar">☰</button>
       <aside class="sidebar">
-        <%= link_to "Agentaro", root_path, class: "brand" %>
+        <div class="brand-row">
+          <%= link_to "Agentaro", root_path, class: "brand" %>
+          <button type="button" class="side-hide" data-controller="sidebar" data-action="sidebar#toggle"
+                  title="Hide the sidebar" aria-label="Hide the sidebar">«</button>
+        </div>
         <%# One click = new conversation in the project of the current (or most recently active) conversation. %>
-        <%= button_to "✎  New conversation", conversations_path(from: @conversation&.id), class: "btn btn-block" %>
+        <%= button_to "✎ New conversation", conversations_path(from: @conversation&.id), class: "btn btn-block" %>
         <div class="side-nav">
-          <%= link_to "Groups & projects", groups_path, class: ["side-link", ("active" if current_page?(groups_path))] %>
-          <%= link_to "+ Group", new_group_path, class: "side-link side-link-add", title: "New group" %>
+          <%= link_to groups_path, class: ["side-link", ("active" if current_page?(groups_path))] do %><span class="side-icon" aria-hidden="true">▦</span>Groups &amp; projects<% end %>
+          <%= link_to "+", new_group_path, class: "side-link-add", title: "New group", aria: { label: "New group" } %>
         </div>
         <nav class="tree">
           <%= render "layouts/sidebar_tree" %>

@@ -22,6 +22,19 @@ class AppearanceFlowTest < ActionDispatch::IntegrationTest
     assert_select "html[data-mode=auto]"
   end
 
+  test "hidden sidebar is rendered on first paint; groups page hides project paths" do
+    get groups_path
+    assert_select "html[data-sidebar]", 0
+    assert_select "button.side-hide[data-action='sidebar#toggle']", 1
+    assert_select "button.side-show", 1
+    assert_select "a.side-link-add[href=?]", new_group_path
+    assert_select "table.groups-table th", text: "Directory", count: 0
+
+    cookies[:agentaro_sidebar] = "closed"
+    get groups_path
+    assert_select "html[data-sidebar=closed]"
+  end
+
   test "old theme cookies are dropped" do
     cookies["agentaro_theme"] = "hacker"
     cookies["agentaro_variant"] = "dark"
