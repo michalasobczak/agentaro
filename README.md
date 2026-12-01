@@ -8,6 +8,8 @@ discussion mode with on-demand cross-analysis.
 It is a plain Rails + SQLite app: no Docker, no external services. Clone, install
 gems, run.
 
+![Agentaro: groups & projects, a streamed answer with a pinned paragraph, inviting Codex into a channel, full width and dark mode](docs/demo.gif)
+
 ## Status
 
 | Area | State |
