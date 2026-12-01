@@ -8,6 +8,9 @@ export default class extends Controller {
   static values = { url: String, group: String, groupId: Number, handle: String }
 
   connect() {
+    // Reconnect after a move (see disconnect): keep the instance that is mid-drag.
+    this.sortable = Sortable.get(this.element)
+    if (this.sortable) return
     this.sortable = Sortable.create(this.element, {
       group: this.hasGroupValue ? this.groupValue : undefined,
       handle: this.hasHandleValue ? this.handleValue : undefined,
@@ -19,7 +22,11 @@ export default class extends Controller {
     })
   }
 
+  // Dragging a group moves its block, and the nested project list with it, in the DOM.
+  // Stimulus then disconnects and reconnects that list's controller. Destroying the
+  // Sortable there would end the running drag without a drop, and nothing would be saved.
   disconnect() {
+    if (this.element.isConnected) return
     this.sortable?.destroy()
   }
 
@@ -33,7 +40,8 @@ export default class extends Controller {
     fetch(target.urlValue, {
       method: "PATCH",
       headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content },
-      body
+      body,
+      keepalive: true // the drop can be followed by a click that navigates away
     }).then((response) => { if (!response.ok) window.location.reload() })
   }
 }

@@ -558,11 +558,12 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
 @media (max-width: 760px) { .side-hide { display: none; } }
 .groups-table { table-layout: fixed; }
 .groups-table th:nth-child(1) { width: 26px; }
-.groups-table th:nth-child(3) { width: 25%; }
-.groups-table th:nth-child(4) { width: 8%; }
-.groups-table th:nth-child(5) { width: 37%; }
+.groups-table th:nth-child(3) { width: 22%; }
+.groups-table th:nth-child(4) { width: 56px; text-align: center; }
+.groups-table td:nth-child(4) { text-align: center; }
+.groups-table th:nth-child(5) { width: 284px; }
 .groups-table td:nth-child(2), .groups-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.groups-table td.cell-actions .actions-inline { justify-content: flex-end; }
+.groups-table td.cell-actions .actions-inline { justify-content: flex-end; gap: 10px; flex-wrap: nowrap; }
 .groups-table:not(:has(tbody tr)) thead { display: none; }
 @media (max-width: 760px) { .groups-table { table-layout: auto; } .groups-table th:nth-child(3) { display: none; }
   .groups-table td:nth-child(3) { display: none; } }
