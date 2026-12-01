@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <% appearance = Appearance.from_cookies(cookies) %>
-<html lang="en" <%= tag.attributes(data: appearance.html_data.merge(sidebar: ("closed" if cookies[:agentaro_sidebar] == "closed"))) %>>
+<html lang="en" <%= tag.attributes(data: appearance.html_data.merge(sidebar: ("closed" if cookies[:agentaro_sidebar] == "closed"), wide: ("1" if cookies[:agentaro_wide] == "1"))) %>>
   <head>
     <title><%= content_for(:title) || "Agentaro" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

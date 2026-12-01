@@ -582,3 +582,13 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
 .chat-columns:has(.pins-panel:not(.empty):not(.collapsed)) .activity { max-width: none; }
 @media (max-width: 760px) { .activity { padding: 0 16px; } }
 @media (max-width: 1199px) { .chat .activity { max-width: var(--thread-max); } }
+
+/* Full-width conversation (toggle in the chat header). */
+:root[data-wide="1"] .chat .thread, :root[data-wide="1"] .chat .composer, :root[data-wide="1"] .chat .activity { max-width: none; }
+:root[data-wide="1"] .chat-resizer { display: none; }
+.wide-toggle { background: none; color: var(--muted); border: 1px solid transparent; border-radius: 99px; font: inherit; font-size: 16px;
+                line-height: 1; padding: 5px 9px; cursor: pointer; }
+.wide-toggle:hover { background: var(--line); color: var(--text); }
+.wide-toggle .wide-off, :root[data-wide="1"] .wide-toggle .wide-on { display: none; }
+:root[data-wide="1"] .wide-toggle .wide-off { display: inline; }
+@media (max-width: 760px) { .wide-toggle { display: none; } }

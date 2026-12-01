@@ -17,6 +17,8 @@
       </div>
     </div>
     <div class="chat-head-actions">
+      <button type="button" class="btn-ghost wide-toggle" data-controller="wide" data-action="wide#toggle"
+              title="Full width / back to reading width" aria-label="Toggle full width"><span class="wide-on">⤢</span><span class="wide-off">⤡</span></button>
       <%= render "pins/count", conversation: @conversation %>
       <% unless @conversation.archived? %>
         <%= render(@conversation.channel? ? "channels/analyze" : "conversations/switcher", conversation: @conversation) %>

@@ -35,6 +35,18 @@ class AppearanceFlowTest < ActionDispatch::IntegrationTest
     assert_select "html[data-sidebar=closed]"
   end
 
+  test "full-width conversation is rendered on first paint" do
+    project = Project.create!(group: Group.create!(name: "W"), name: "w", working_dir: Rails.root.to_s)
+    conversation = Conversation.create!(project: project, mode: "single", provider_key: "claude_code")
+    get conversation_path(conversation)
+    assert_select "html[data-wide]", 0
+    assert_select "button.wide-toggle[data-action='wide#toggle']", 1
+
+    cookies[:agentaro_wide] = "1"
+    get conversation_path(conversation)
+    assert_select "html[data-wide='1']"
+  end
+
   test "old theme cookies are dropped" do
     cookies["agentaro_theme"] = "hacker"
     cookies["agentaro_variant"] = "dark"
