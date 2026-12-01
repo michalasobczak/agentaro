@@ -36,6 +36,8 @@ module Discussion
       fresh = Conversation.find(conversation_id)
       broadcaster.broadcast_replace_to(fresh, target: "participants-bar", partial: "channels/participants",
                                               locals: { conversation: fresh })
+      broadcaster.broadcast_replace_to(fresh, target: "activity", partial: "conversations/activity",
+                                              locals: { conversation: fresh })
     end
   end
 end

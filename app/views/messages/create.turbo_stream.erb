@@ -8,6 +8,7 @@
 <% end %>
 <%= turbo_stream.update "composer-error", "" %>
 <%= turbo_stream.replace "turn-status", partial: "conversations/turn_status", locals: { conversation: @conversation } %>
+<%= turbo_stream.replace "activity", partial: "conversations/activity", locals: { conversation: @conversation } %>
 <%# Title set from the first message - refresh the header and sidebar without reloading. %>
 <%= turbo_stream.update "chat-title", @conversation.display_title %>
 <%= turbo_stream.update dom_id(@conversation, :nav), @conversation.display_title %>

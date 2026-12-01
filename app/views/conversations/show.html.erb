@@ -34,6 +34,7 @@
     <% end %>
     <%= render partial: "messages/message", collection: @conversation.messages.includes(:pins, :tool_calls), as: :message %>
   </div>
+  <%= render "conversations/activity", conversation: @conversation %>
   <% if @conversation.archived? %>
     <div class="archived-banner">
       <span>This conversation is archived. Restore it to continue.</span>

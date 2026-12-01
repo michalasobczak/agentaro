@@ -1,0 +1,10 @@
+<%# Under the thread: one live label per model that is thinking or writing right now; empty when done. %>
+<% items = activity_items(conversation, live: local_assigns[:live]) %>
+<div id="activity" class="activity" aria-live="polite">
+  <% items.each do |item| %>
+    <span class="activity-item author-<%= item[:color] %> is-<%= item[:state] %>">
+      <span class="dot"></span><strong><%= item[:name] %></strong>
+      <%= item[:state] == "writing" ? "is writing" : "is thinking" %><span class="activity-dots"><i>.</i><i>.</i><i>.</i></span>
+    </span>
+  <% end %>
+</div>

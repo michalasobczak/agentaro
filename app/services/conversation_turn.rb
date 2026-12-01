@@ -260,6 +260,10 @@ class ConversationTurn
 
     @assistant.content = display_text if @assistant.pending?
     @assistant.tool_calls.reset
+    if @assistant.pending? && @assistant.content.present? && !@writing_shown
+      @writing_shown = true
+      broadcast_activity
+    end
     @broadcaster.broadcast_replace_to(
       @conversation,
       target: ActionView::RecordIdentifier.dom_id(@assistant),
@@ -280,6 +284,16 @@ class ConversationTurn
     @broadcaster.broadcast_replace_to(
       @conversation, target: "turn-status",
       partial: "conversations/turn_status", locals: { conversation: @conversation }
+    )
+    broadcast_activity
+  end
+
+  # "Claude Code is thinking / writing" under the thread; the pending message is not saved while it
+  # streams, so the label is built from the in-memory answer.
+  def broadcast_activity
+    @broadcaster.broadcast_replace_to(
+      @conversation, target: "activity",
+      partial: "conversations/activity", locals: { conversation: @conversation, live: @assistant }
     )
   end
 end

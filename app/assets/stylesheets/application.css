@@ -567,3 +567,18 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
 @media (max-width: 760px) { .groups-table { table-layout: auto; } .groups-table th:nth-child(3) { display: none; }
   .groups-table td:nth-child(3) { display: none; } }
 .groups-table td:nth-child(3) code { font-size: 12px; }
+
+/* Live labels under the thread: who is thinking / writing now. */
+.activity { display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: var(--thread-w, var(--thread-max)); width: 100%; margin: 0 auto;
+            padding: 0 24px; font-size: 13px; color: var(--muted); box-sizing: border-box; }
+.activity:not(:empty) { padding-top: 4px; padding-bottom: 6px; }
+.activity-item { display: inline-flex; align-items: center; gap: 5px; }
+.activity-item strong { color: color-mix(in srgb, var(--author) 60%, var(--text)); font-weight: 600; }
+.activity-item .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--author); animation: activity-pulse 1.2s infinite; }
+.activity-item.is-writing .dot { animation-duration: .7s; }
+.activity-dots i { font-style: normal; animation: blink 1.2s infinite; }
+.activity-dots i:nth-child(2) { animation-delay: .2s; } .activity-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes activity-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.chat-columns:has(.pins-panel:not(.empty):not(.collapsed)) .activity { max-width: none; }
+@media (max-width: 760px) { .activity { padding: 0 16px; } }
+@media (max-width: 1199px) { .chat .activity { max-width: var(--thread-max); } }
