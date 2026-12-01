@@ -1,0 +1,21 @@
+<%# SPEC 015: bring other CLIs into this conversation; it becomes a channel. %>
+<% others = CliProvider.enabled.order(:name).where.not(key: conversation.provider_key) %>
+<% if others.any? %>
+  <details class="invite" id="invite-menu">
+    <summary class="btn-ghost invite-btn" title="Invite other models — the conversation becomes a channel">+ Invite</summary>
+    <%= form_with url: invite_conversation_path(conversation), method: :post, class: "invite-pop" do %>
+      <p class="hint">They read the whole conversation before they speak. <%= conversation.provider.name %> keeps its memory.</p>
+      <% others.each do |p| %>
+        <label class="invite-option">
+          <%= check_box_tag "provider_keys[]", p.key, false, id: "invite-#{p.key}" %>
+          <span><%= p.name %></span>
+          <% if p.default_model.present? %><span class="meta"><%= p.default_model %></span><% end %>
+        </label>
+      <% end %>
+      <% if conversation.busy? %>
+        <p class="hint">Wait for the answer or press Stop.</p>
+      <% end %>
+      <button type="submit" class="btn btn-small" <%= "disabled" if conversation.busy? %>>Invite — make it a channel</button>
+    <% end %>
+  </details>
+<% end %>

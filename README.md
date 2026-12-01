@@ -68,6 +68,10 @@ bin/rails test
   whatever runs; `@claude`, `@codex`, `@opencode` give one participant the floor directly.
   The participant bar shows each one's state and lets you change models, add or remove CLIs;
   "Analyze" writes a cross-analysis (agreement, contradictions, open points with `#n` references).
+- **Invite models** — "+ Invite" in a single-model conversation adds other CLIs: it becomes a
+  channel, the history, pins and the current CLI's session stay, newcomers read the whole thread.
+- **Live labels and widths** — under the thread, "Claude Code is thinking / writing" per active
+  model; ⤢ makes the conversation full width, « hides the sidebar.
 - **System prompt per CLI** — the **CLIs** page (sidebar footer) holds a system prompt and default model
   for each CLI, used in every project; the project form adds per-CLI instructions for that project.
   Order: CLI prompt, shared project instructions, project prompt for the CLI, channel rules. Codex and
@@ -180,3 +184,4 @@ Critical Path, Control Gates, Expected Outcome, Additional Information).
 | [012](specs/012-grok-adapter.md) | Grok adapter (Grok Build CLI) | closed, waiting for sign-in |
 | [013](specs/013-cli-system-prompts.md) | System prompt per CLI | closed |
 | [014](specs/014-chatgpt-style-ui.md) | ChatGPT-style look | in progress (built) |
+| [015](specs/015-invite-models-into-a-conversation.md) | Invite models into a conversation | closed |

@@ -2,6 +2,21 @@
 
 What was actually built. Intent and scope live in `specs/`.
 
+## 2026-12-01
+
+### Added
+- **Invite models (SPEC 015)** — "+ Invite" turns a single-model conversation into a channel with
+  the chosen CLIs; history, pins and the current CLI's session stay, newcomers read the whole thread.
+- **Live labels** — "… is thinking / is writing" under the thread for every active model.
+- **Full width and hidden sidebar** — ⤢ in the chat header, « in the sidebar; both remembered.
+
+### Changed
+- Tables in answers: smaller, compact, scroll sideways instead of squeezing columns.
+- Groups & projects: no directory column (shown on hover), aligned columns; sidebar row with +.
+
+### Fixed
+- Pin button was off-screen below ~1200 px after the new look.
+
 ## 2026-11-30
 
 ### Changed

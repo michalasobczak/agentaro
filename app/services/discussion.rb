@@ -15,6 +15,32 @@ module Discussion
     end
   end
 
+  # SPEC 015: a single-model conversation becomes a channel. The current CLI is the first
+  # participant with the conversation's model (its CLI session stays), invited CLIs follow with
+  # their default model and read the whole thread on their first turn. One-way.
+  def convert!(conversation, provider_keys, broadcaster: Turbo::StreamsChannel)
+    raise ConversationTurn::Invalid, "This conversation is already a channel." if conversation.channel?
+    raise ConversationTurn::Invalid, "This conversation is archived — restore it first." if conversation.archived?
+    raise ConversationTurn::Invalid, "Wait for the answer or press Stop." if conversation.busy?
+    current = conversation.provider_key
+    invited = CliProvider.enabled.where(key: Array(provider_keys)).where.not(key: current).order(:name).to_a
+    raise ConversationTurn::Invalid, "Choose at least one other CLI." if invited.empty?
+
+    note = Conversation.transaction do
+      conversation.lock!
+      raise ConversationTurn::Invalid, "Wait for the answer or press Stop." if conversation.messages.pending.exists?
+      conversation.participants.create!(provider_key: current, model: conversation.model.presence, position: 0)
+      invited.each_with_index do |p, i|
+        conversation.participants.create!(provider_key: p.key, model: p.default_model, position: i + 1)
+      end
+      conversation.update!(mode: "channel")
+      conversation.messages.create!(role: "system",
+                                    content: "#{invited.map(&:name).to_sentence} joined — this conversation is now a channel.")
+    end
+    broadcaster.broadcast_append_to(conversation, target: "messages", partial: "messages/message", locals: { message: note })
+    conversation
+  end
+
   # The owner's message goes into the thread at once; whatever runs is interrupted and a new
   # race starts with the message included. @mentions speak first, in the order mentioned.
   # Commands (SPEC 010) are interpreted instead: /stop, /conclude, /vote, @all.

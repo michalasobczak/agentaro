@@ -22,6 +22,7 @@ Rails.application.routes.draw do
     member do
       post :stop
       post :analyze
+      post :invite, to: "invites#create"
       patch :archive
       patch :unarchive
     end

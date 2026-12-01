@@ -22,6 +22,7 @@
       <%= render "pins/count", conversation: @conversation %>
       <% unless @conversation.archived? %>
         <%= render(@conversation.channel? ? "channels/analyze" : "conversations/switcher", conversation: @conversation) %>
+        <%= render "conversations/invite", conversation: @conversation unless @conversation.channel? %>
       <% end %>
       <%= render "conversations/menu", conversation: @conversation %>
     </div>

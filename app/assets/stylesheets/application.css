@@ -592,3 +592,16 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
 .wide-toggle .wide-off, :root[data-wide="1"] .wide-toggle .wide-on { display: none; }
 :root[data-wide="1"] .wide-toggle .wide-off { display: inline; }
 @media (max-width: 760px) { .wide-toggle { display: none; } }
+
+/* SPEC 015: invite models */
+details.invite { position: relative; }
+details.invite > summary { list-style: none; cursor: pointer; white-space: nowrap; font-size: 13px; padding: 5px 10px;
+                           border-radius: 99px; border: 1px solid var(--line); color: var(--text); }
+details.invite > summary::-webkit-details-marker { display: none; }
+details.invite > summary:hover, details.invite[open] > summary { background: var(--line); }
+.invite-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 280px; background: var(--panel);
+              border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow);
+              display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.invite-pop .hint { margin: 0; }
+.invite-option { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.invite-option .meta { margin-left: auto; font-size: 11.5px; }
