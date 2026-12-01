@@ -15,6 +15,18 @@ module MarkdownHelper
     html = Commonmarker.to_html(source, options: MARKDOWN_OPTIONS, plugins: { syntax_highlighter: nil })
     safe = sanitize(html, tags: ALLOWED_TAGS, attributes: ALLOWED_ATTRIBUTES)
     # Links from answers open in a new tab (fixed attributes added after sanitizing).
-    safe.gsub("<a href=", '<a target="_blank" rel="noopener noreferrer" href=').html_safe
+    safe = safe.gsub("<a href=", '<a target="_blank" rel="noopener noreferrer" href=')
+    mark_long_cells(safe).html_safe
+  end
+
+  # Table cells stay on one line (wide tables scroll sideways); only long text cells may wrap.
+  LONG_CELL = 60
+
+  def mark_long_cells(html)
+    html.gsub(%r{<td([^>]*)>(.*?)</td>}m) do |cell|
+      attrs, inner = Regexp.last_match(1), Regexp.last_match(2)
+      text = CGI.unescapeHTML(inner.gsub(/<[^>]+>/, ""))
+      text.length > LONG_CELL ? %(<td#{attrs} class="long">#{inner}</td>) : cell
+    end
   end
 end

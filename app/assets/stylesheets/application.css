@@ -522,3 +522,12 @@ html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grays
 .msg:not(.user) .msg-block { padding-right: 30px; }
 .msg:not(.user) .pin-btn { right: 0; }
 @media (max-width: 760px) { .msg:not(.user) .pin-btn { right: 0; top: 0; } }
+
+/* Tables in answers: smaller and compact; cells keep one line and a wide table scrolls sideways
+   instead of squeezing its columns. Long text cells (class "long", set in MarkdownHelper) wrap. */
+.markdown table { font-size: 13px; line-height: 1.4; max-width: 100%; overflow-x: auto;
+                  -webkit-overflow-scrolling: touch; }
+.markdown th, .markdown td { padding: 4px 8px; white-space: nowrap; vertical-align: top; }
+.markdown th { font-weight: 600; }
+.markdown td.long { white-space: normal; min-width: 18em; max-width: 32em; }
+.markdown table code { font-size: 12px; }
