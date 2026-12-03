@@ -159,9 +159,7 @@ module Summaries
       where it went, what got settled or stayed open. 1 to 3 sentences, no more.
       Summarize the part as a whole: do NOT go message by message or participant by participant,
       and do not report who said what; name a participant only when it changed the course.
-      Be faithful and add no opinion of your own. No heading, no list, no preamble. Write in the
-      language most of these messages are written in, whatever other instructions say about
-      language. Reply with the story only.
+      Be faithful and add no opinion of your own. No heading, no list, no preamble.
     TEXT
     CONTENT_MAX = 4000
     LENGTH_MAX = 800
@@ -177,17 +175,51 @@ module Summaries
       and AI coding assistants, all from %<label>s, oldest first. Tell this whole period as one
       very short story: what it was about, where it went, what got settled or stayed open.
       1 to 3 sentences, no more. Do not retell the parts one by one. Be faithful and add no
-      opinion of your own. No heading, no list, no preamble. Write in the language the stories
-      are written in, whatever other instructions say about language. Reply with the story only.
+      opinion of your own. No heading, no list, no preamble.
     TEXT
 
+    POLISH = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
+
     def call(messages, previous: nil)
-      parse(run(prompt(messages, previous: previous)))
+      generate(prompt(messages, previous: previous), self.class.language(messages.map(&:content)))
     end
 
     # A summary of a closed hour, 4-hour block or day from its entries' stories.
     def fold(texts, label:)
-      parse(run(fold_prompt(texts, label: label)))
+      generate(fold_prompt(texts, label: label), self.class.language(texts))
+    end
+
+    # The discussion's language, decided here rather than left to the model: Haiku sometimes
+    # answered a Polish discussion in English. "Polish", "English" or nil (unknown).
+    def self.language(texts)
+      letters = texts.join(" ").scan(/\p{L}/)
+      return nil if letters.size < 20
+      return "Polish" if letters.count { |c| POLISH.include?(c) }.fdiv(letters.size) > 0.004
+      return "English" if letters.count(&:ascii_only?).fdiv(letters.size) > 0.995
+      nil
+    end
+
+    def self.in_language?(text, language)
+      case language
+      when "Polish" then text.length < 60 || text.count(POLISH) >= 2
+      when "English" then text.count(POLISH).zero?
+      else true
+      end
+    end
+
+    # The language goes last, after the material, where the model heeds it best. An answer in
+    # another language is asked for once more; then the pass fails and is retried later.
+    def generate(prompt, language)
+      text = parse(run(prompt + final_line(language)))
+      return text if self.class.in_language?(text, language)
+      text = parse(run(prompt + final_line(language, again: true)))
+      self.class.in_language?(text, language) ? text : raise(Error, "the answer is not in #{language}")
+    end
+
+    def final_line(language, again: false)
+      where = language ? "in #{language}" : "in the language most of the material above is written in"
+      line = "\nWrite the story #{where}, whatever other instructions say about language. Reply with the story only.\n"
+      again ? "#{line}Your previous answer was not #{where}. Write it #{where}.\n" : line
     end
 
     def fold_prompt(texts, label:)

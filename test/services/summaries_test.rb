@@ -213,6 +213,31 @@ class SummariesTest < ActiveSupport::TestCase
     FileUtils.rm_rf(dir)
   end
 
+  class ScriptedSummarizer < Summaries::Summarizer
+    attr_reader :prompts
+    def initialize(answers) = (super(); @answers = answers; @prompts = [])
+    private def run(prompt) = (@prompts << prompt; JSON.dump(result: @answers.shift))
+  end
+
+  test "the language is decided from the material and asked for last" do
+    assert_equal "Polish", Summaries::Summarizer.language(["Rozwiązał 7 z 15 zadań, `sdd` działa lepiej niż `star`."])
+    assert_equal "English", Summaries::Summarizer.language(["Two spaces for Ruby, as RuboCop does by default."])
+    assert_nil Summaries::Summarizer.language(["ok"])
+    polish = @channel.messages.create!(role: "user", content: "Zrób przegląd zmian i powiedz, czy są gotowe do scalenia.")
+    s = ScriptedSummarizer.new(["Właściciel poprosił o przegląd zmian przed scaleniem."])
+    s.call([polish])
+    assert s.prompts.sole.end_with?("Write the story in Polish, whatever other instructions say about language. Reply with the story only.\n")
+  end
+
+  test "an answer in the wrong language is asked for once more, then the pass fails" do
+    polish = @channel.messages.create!(role: "user", content: "Zrób przegląd zmian i powiedz, czy są gotowe do scalenia.")
+    english = "The owner asked for a review of the changes before merging them into main."
+    s = ScriptedSummarizer.new([english, "Właściciel poprosił o przegląd zmian przed scaleniem."])
+    assert_equal "Właściciel poprosił o przegląd zmian przed scaleniem.", s.call([polish])
+    assert_includes s.prompts.last, "Your previous answer was not in Polish."
+    assert_raises(Summaries::Summarizer::Error) { ScriptedSummarizer.new([english, english]).call([polish]) }
+  end
+
   test "an error or empty answer from the CLI raises" do
     assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(JSON.dump(is_error: true, result: "limit")) }
     assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(JSON.dump(result: "  ")) }
