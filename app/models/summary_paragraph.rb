@@ -14,6 +14,9 @@ class SummaryParagraph < ApplicationRecord
   validates :first_message_id, :last_message_id, presence: true
   validates :level, inclusion: { in: LABELS.keys }
 
+  # Every entry has its time span: the tree is built by it (an entry without one broke the page).
+  before_validation :fill_times
+
   scope :ordered, -> { order(:started_at, :last_message_id, :id) }
   scope :parts, -> { where(level: PART) }
 
@@ -41,4 +44,11 @@ class SummaryParagraph < ApplicationRecord
   end
 
   def window_label = self.class.window_label(level, self.class.window_start(level, started_at))
+
+  private
+
+  def fill_times
+    self.started_at ||= Message.find_by(id: first_message_id)&.created_at || created_at || Time.current
+    self.ended_at ||= Message.find_by(id: last_message_id)&.created_at || started_at
+  end
 end

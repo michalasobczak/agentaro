@@ -45,6 +45,14 @@ class SummariesTest < ActiveSupport::TestCase
 
   teardown { AgentaroRuntime::SUMMARIES.clear }
 
+  test "an entry saved without its time span takes it from its messages, so folding works" do
+    @ask.update_columns(created_at: 3.hours.ago)
+    entry = @channel.summary_paragraphs.create!(content: "Part.", first_message_id: @ask.id, last_message_id: @codex.id)
+    assert_equal @ask.reload.created_at, entry.started_at
+    assert_equal @codex.reload.created_at, entry.ended_at
+    assert_nothing_raised { Summaries.fold_due_at(@channel) }
+  end
+
   test "only finished owner and participant messages after the last paragraph are material" do
     assert_equal [@ask, @claude, @codex].map(&:id), Summaries.unsummarized(@channel).pluck(:id)
     @channel.summary_paragraphs.create!(content: "x", first_message_id: @ask.id, last_message_id: @claude.id)
