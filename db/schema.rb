@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -130,7 +130,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_080000) do
     t.integer "last_message_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "level", default: 0, null: false
+    t.integer "parent_id"
+    t.datetime "started_at"
+    t.datetime "ended_at"
     t.index ["conversation_id"], name: "index_summary_paragraphs_on_conversation_id"
+    t.index ["parent_id"], name: "index_summary_paragraphs_on_parent_id"
   end
 
   create_table "tool_calls", force: :cascade do |t|

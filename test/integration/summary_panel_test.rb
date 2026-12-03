@@ -20,13 +20,14 @@ class SummaryPanelTest < ActionDispatch::IntegrationTest
     assert_select "#pins-panel[data-channel='true']"
     assert_select ".panel-tabs [data-tab=summary]", "Summary (0)"
     assert_select ".panel-tabs [data-tab=pinned]", "Pinned (0)"
-    assert_select ".summary-waiting", /2 new messages — next paragraph at about \d\d:\d\d/
+    assert_select ".summary-waiting", /2 new messages — next part at about \d\d:\d\d/
     assert_select "#pins-count:not([hidden])"
   end
 
   test "paragraphs render as Markdown with their time range and a jump to their start" do
     @channel.summary_paragraphs.create!(content: "**You** asked; **Codex** picks itself.",
-                                        first_message_id: @ask.id, last_message_id: @codex.id)
+                                        first_message_id: @ask.id, last_message_id: @codex.id,
+                                        started_at: @ask.created_at, ended_at: @codex.created_at)
     get conversation_path(@channel)
     assert_select ".panel-tabs [data-tab=summary]", "Summary (1)"
     assert_select ".summary-para", 1
@@ -44,6 +45,23 @@ class SummaryPanelTest < ActionDispatch::IntegrationTest
     assert_equal ["Second part.", "First part."], css_select(".summary-para .summary-text").map { |n| n.text.strip }
     assert_select ".summary-list > :first-child.summary-waiting", /1 new message/
     assert later
+  end
+
+  test "a fold shows its label and holds its entries collapsed" do
+    t = Time.utc(2026, 12, 1, 9, 0)
+    hour = @channel.summary_paragraphs.create!(level: SummaryParagraph::HOUR, content: "The hour.", first_message_id: @ask.id,
+                                               last_message_id: @codex.id, started_at: t, ended_at: t + 30.minutes)
+    @channel.summary_paragraphs.create!(content: "Part one.", first_message_id: @ask.id, last_message_id: @ask.id,
+                                        started_at: t, ended_at: t, parent: hour)
+    @channel.summary_paragraphs.create!(content: "Part two.", first_message_id: @codex.id, last_message_id: @codex.id,
+                                        started_at: t + 30.minutes, ended_at: t + 30.minutes, parent: hour)
+    get conversation_path(@channel)
+    assert_select ".summary-list > .summary-para", 1
+    assert_select ".summary-para.level-1 > .summary-range", /Hour · Tue 1 Dec, 09:00–10:00/
+    assert_select ".summary-para.level-1 > details.summary-children:not([open])" do
+      assert_select "summary", "2 entries"
+      assert_equal ["Part two.", "Part one."], css_select(".summary-para.level-0 .summary-text").map { |n| n.text.strip }
+    end
   end
 
   test "a single-model conversation has no Summary tab" do

@@ -1,8 +1,11 @@
 <%# SPEC 011: pinned blocks of this conversation, as text or as a table.
-    SPEC 016: in a channel also a Summary tab - short paragraphs, newest first, each covering a few minutes. %>
+    SPEC 016: in a channel also a Summary tab - a tree of short stories, newest first: parts of a
+    few minutes, folded under closed hours, 4-hour blocks and days. %>
 <% pins = conversation.pins.ordered.to_a %>
 <% channel = conversation.channel? %>
-<% paragraphs = channel ? conversation.summary_paragraphs.ordered.reverse : [] %>
+<% entries = channel ? SummaryParagraph.where(conversation_id: conversation.id).to_a : [] %>
+<% children = entries.select(&:parent_id).group_by(&:parent_id) %>
+<% paragraphs = entries.reject(&:parent_id).sort_by { |e| [e.started_at || Time.at(0), e.id] }.reverse %>
 <% waiting = channel ? Summaries.unsummarized(conversation).count : 0 %>
 <%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty? && paragraphs.empty? && waiting.zero?)],
               data: { pins_target: "panel", channel: channel, pinned: pins.select(&:message_id).to_h { |p| [p.key, p.id] }.to_json },
@@ -28,25 +31,18 @@
       </div>
     </div>
     <% if channel %>
-      <% times = paragraphs.any? ? conversation.messages.where(id: paragraphs.flat_map { |p| [p.first_message_id, p.last_message_id] }).pluck(:id, :created_at).to_h : {} %>
       <div class="summary-list">
         <% if waiting.positive? %>
           <% due = Summaries.due_at(conversation) %>
           <p class="summary-waiting">
             <%= pluralize(waiting, "new message") %> —
-            <%= due.future? ? "next paragraph at about #{l(due, format: "%H:%M")}, when there is more to summarize" : "summarizing…" %>
+            <%= due.future? ? "next part at about #{l(due, format: "%H:%M")}, when there is more to summarize" : "summarizing…" %>
           </p>
         <% elsif paragraphs.empty? %>
           <p class="summary-waiting">The summary starts a few minutes into the discussion.</p>
         <% end %>
-        <% paragraphs.each do |para| %>
-          <section class="summary-para">
-            <a class="summary-range" href="#message_<%= para.first_message_id %>" data-action="pins#jump" data-message-id="<%= para.first_message_id %>"
-               title="Jump to the start of this part">
-              <%= [times[para.first_message_id], times[para.last_message_id]].compact.map { |t| l(t, format: "%H:%M") }.uniq.join("–") %>
-              · #<%= para.first_message_id %><%= "–##{para.last_message_id}" if para.last_message_id != para.first_message_id %></a>
-            <div class="summary-text markdown"><%= markdown(para.content) %></div>
-          </section>
+        <% paragraphs.each do |entry| %>
+          <%= render "pins/summary_entry", entry: entry, children: children %>
         <% end %>
       </div>
     <% end %>

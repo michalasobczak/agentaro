@@ -9,7 +9,7 @@ module AgentaroRuntime
   SCHEDULED = {}
   GENERATION = Hash.new(0)
   RACES_LOCK = Mutex.new
-  # SPEC 016: channel id => :scheduled while its next Summary paragraph is pending or being written.
+  # SPEC 016: channel id => { at: due time, running: } for its next Summary pass.
   SUMMARIES = {}
   SUMMARIES_LOCK = Mutex.new
 

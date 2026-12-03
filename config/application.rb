@@ -21,7 +21,11 @@ module Agentaro2
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # Agentaro runs on the owner's machine: show times in its time zone (TZ, else the system's,
+    # e.g. /etc/localtime -> .../zoneinfo/Europe/Warsaw). SPEC 016's hourly and daily summaries
+    # follow the owner's clock too. Tests stay in UTC.
+    local_zone = ENV["TZ"].presence || (File.readlink("/etc/localtime")[%r{zoneinfo/(.+)\z}, 1] rescue nil)
+    config.time_zone = local_zone if local_zone && !ENV["RAILS_ENV"].to_s.start_with?("test") && ActiveSupport::TimeZone[local_zone]
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Development: reload changed code only when no CLI work is running (AgentaroRuntime in

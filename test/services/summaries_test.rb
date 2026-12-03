@@ -8,9 +8,15 @@ class SummariesTest < ActiveSupport::TestCase
   class Recorder
     attr_reader :calls
     def initialize(&block) = (@calls = []; @block = block)
+    attr_reader :folds
     def call(batch, previous: nil)
       @calls << { ids: batch.map(&:id), previous: previous }
       @block ? @block.call(batch) : "Paragraph #{@calls.size}."
+    end
+
+    def fold(texts, label:)
+      (@folds ||= []) << { texts: texts, label: label }
+      "Fold of #{label}."
     end
   end
 
@@ -82,7 +88,8 @@ class SummariesTest < ActiveSupport::TestCase
     @ask.update_columns(created_at: 1.minute.ago)
     freeze_time do
       assert_in_delta (1.minute.ago + Summaries.delay).to_f, Summaries.due_at(@channel).to_f, 1
-      assert_enqueued_with(job: SummaryJob, args: [@channel.id], at: Summaries.due_at(@channel)) { Summaries.request(@channel) }
+      due = Summaries.due_at(@channel)
+      assert_enqueued_with(job: SummaryJob, args: [@channel.id, due.to_f], at: due) { Summaries.request(@channel) }
       assert_no_enqueued_jobs { Summaries.request(@channel) }
     end
   ensure
@@ -103,16 +110,79 @@ class SummariesTest < ActiveSupport::TestCase
     Rails.configuration.x.summaries_enabled = false
   end
 
+  # --- folding into hours, 4-hour blocks and days ---
+
+  def part!(at, text)
+    msg = @channel.messages.create!(role: "assistant", provider: "codex", content: text, created_at: at)
+    @channel.summary_paragraphs.create!(content: text, first_message_id: msg.id, last_message_id: msg.id,
+                                        started_at: at, ended_at: at)
+  end
+
+  test "parts of a closed hour fold under an hour summary once the channel spans more than an hour" do
+    @channel.messages.update_all(created_at: Time.utc(2026, 12, 1, 9, 0))
+    @channel.summary_paragraphs.create!(content: "Start.", first_message_id: @ask.id, last_message_id: @codex.id,
+                                        started_at: Time.utc(2026, 12, 1, 9, 0), ended_at: Time.utc(2026, 12, 1, 9, 2))
+    part!(Time.utc(2026, 12, 1, 9, 40), "Later in nine.")
+    lone = part!(Time.utc(2026, 12, 1, 10, 30), "Alone in ten.")
+    summarizer = Recorder.new
+    travel_to Time.utc(2026, 12, 1, 11, 5) do
+      Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
+    end
+
+    hour = @channel.summary_paragraphs.find_by!(level: SummaryParagraph::HOUR)
+    assert_equal [{ texts: ["Start.", "Later in nine."], label: "Tue 1 Dec, 09:00–10:00" }], summarizer.folds
+    assert_equal "Fold of Tue 1 Dec, 09:00–10:00.", hour.content
+    assert_equal [@ask.id, Time.utc(2026, 12, 1, 9, 0)], [hour.first_message_id, hour.started_at]
+    assert_equal 2, hour.children.count
+    assert_nil lone.reload.parent_id, "a window with one entry is not folded"
+    assert_equal 0, @channel.summary_paragraphs.where(level: [SummaryParagraph::FOUR_HOURS, SummaryParagraph::DAY]).count
+  end
+
+  test "an open window is not folded yet; its end is when the next pass is due" do
+    @channel.messages.update_all(created_at: Time.utc(2026, 12, 1, 8, 0))
+    part!(Time.utc(2026, 12, 1, 9, 10), "A.")
+    part!(Time.utc(2026, 12, 1, 9, 20), "B.")
+    travel_to Time.utc(2026, 12, 1, 9, 30) do
+      assert_empty Summaries.foldable(@channel, closed_by: Time.current)
+      assert_equal Time.utc(2026, 12, 1, 10, 0), Summaries.fold_due_at(@channel)
+    end
+  end
+
+  test "a long channel folds hours into 4-hour blocks and blocks into days" do
+    @channel.messages.update_all(created_at: Time.utc(2026, 11, 30, 9, 0))
+    [[9, 5], [9, 30], [10, 5], [10, 40], [13, 10]].each { |h, m| part!(Time.utc(2026, 11, 30, h, m), "P#{h}:#{m}") }
+    part!(Time.utc(2026, 12, 1, 9, 0), "Next day.")
+    part!(Time.utc(2026, 12, 1, 9, 30), "Next day again.")
+    summarizer = Recorder.new
+    travel_to Time.utc(2026, 12, 2, 8, 0) do
+      Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
+    end
+
+    labels = summarizer.folds.map { |f| f[:label] }
+    assert_equal ["Mon 30 Nov, 09:00–10:00", "Mon 30 Nov, 10:00–11:00", "Tue 1 Dec, 09:00–10:00",
+                  "Mon 30 Nov, 08:00–12:00", "Mon 30 Nov"], labels
+    day = @channel.summary_paragraphs.find_by!(level: SummaryParagraph::DAY, content: "Fold of Mon 30 Nov.")
+    assert_equal [SummaryParagraph::FOUR_HOURS, SummaryParagraph::PART], day.children.order(:started_at).map(&:level)
+    tops = @channel.summary_paragraphs.where(parent_id: nil).order(:started_at).map(&:level)
+    assert_equal [SummaryParagraph::DAY, SummaryParagraph::HOUR], tops, "Tuesday has one entry (its hour), so no day summary"
+  end
+
+  test "a job replaced by an earlier one does nothing" do
+    AgentaroRuntime::SUMMARIES[@channel.id] = { at: Time.current, running: false }
+    summarizer = Recorder.new
+    Summaries.run(@channel.id, at: 1.hour.from_now.to_f, summarizer: summarizer, broadcaster: @b)
+    assert_empty summarizer.calls
+  end
+
   test "after a failed call the next try waits the usual delay" do
     Rails.configuration.x.summaries_enabled = true
-    AgentaroRuntime::SUMMARIES[@channel.id] = :scheduled
     failing = Recorder.new { raise Summaries::Summarizer::Error, "busy" }
     freeze_time do
       assert_enqueued_with(job: SummaryJob, at: Time.current + Summaries.delay) do
         Summaries.run(@channel.id, summarizer: failing, broadcaster: @b)
       end
     end
-    assert_equal :scheduled, AgentaroRuntime::SUMMARIES[@channel.id]
+    assert_equal false, AgentaroRuntime::SUMMARIES[@channel.id][:running]
   ensure
     Rails.configuration.x.summaries_enabled = false
   end

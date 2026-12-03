@@ -1,0 +1,29 @@
+<%# SPEC 016: one Summary entry; a fold (hour, 4 hours, day) holds its entries, collapsed. %>
+<% kids = (children[entry.id] || []).sort_by(&:started_at).reverse %>
+<% from, to = [entry.started_at, entry.ended_at].map { |t| t&.in_time_zone } %>
+<% range = if from.nil? then ""
+           else
+             start = from.to_date == Date.current ? l(from, format: "%H:%M") : l(from, format: "%-d %b %H:%M")
+             finish = to && to.to_date != from.to_date ? l(to, format: "%-d %b %H:%M") : (to && l(to, format: "%H:%M"))
+             finish && finish != l(from, format: "%H:%M") ? "#{start}–#{finish}" : start
+           end %>
+<%= tag.section class: ["summary-para", "level-#{entry.level}"] do %>
+  <a class="summary-range" href="#message_<%= entry.first_message_id %>" data-action="pins#jump" data-message-id="<%= entry.first_message_id %>"
+     title="Jump to the start">
+    <% if entry.part? %>
+      <%= range %>
+      · #<%= entry.first_message_id %><%= "–##{entry.last_message_id}" if entry.last_message_id != entry.first_message_id %>
+    <% else %>
+      <strong><%= SummaryParagraph::LABELS[entry.level] %></strong> · <%= entry.window_label %>
+    <% end %>
+  </a>
+  <div class="summary-text markdown"><%= markdown(entry.content) %></div>
+  <% if kids.any? %>
+    <details class="summary-children">
+      <summary><%= pluralize(kids.size, "entry") %></summary>
+      <% kids.each do |kid| %>
+        <%= render "pins/summary_entry", entry: kid, children: children %>
+      <% end %>
+    </details>
+  <% end %>
+<% end %>
