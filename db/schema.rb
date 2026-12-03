@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_070911) do
   create_table "cli_providers", force: :cascade do |t|
     t.string "key"
     t.string "name"
@@ -73,6 +73,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.string "status", default: "ok", null: false
     t.string "model"
     t.string "kind"
+    t.text "summary"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
   end
 

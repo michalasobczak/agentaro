@@ -53,6 +53,7 @@ class ConversationsController < ApplicationController
 
   def show
     @conversation = Conversation.includes(project: :group, messages: :tool_calls).find(params[:id])
+    Summaries.request(@conversation) # SPEC 016: older channels get their missing summaries
   end
 
   # SPEC 003: rename from the "⋯" menu. SPEC 006: switch the CLI/model from the header.

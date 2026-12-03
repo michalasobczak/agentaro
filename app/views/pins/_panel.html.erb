@@ -1,21 +1,46 @@
-<%# SPEC 011: pinned blocks of this conversation, as text or as a table. %>
+<%# SPEC 011: pinned blocks of this conversation, as text or as a table.
+    SPEC 016: in a channel also a Summary tab - one sentence per message. %>
 <% pins = conversation.pins.ordered.to_a %>
-<%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty?)],
-              data: { pins_target: "panel", pinned: pins.select(&:message_id).to_h { |p| [p.key, p.id] }.to_json },
-              "aria-label": "Pinned paragraphs" do %>
-  <button type="button" class="pins-strip" data-action="pins#expand" title="Show pinned paragraphs">📌 <%= pins.size %></button>
+<% channel = conversation.channel? %>
+<% summary = channel ? conversation.messages.select(&:summarizable?) : [] %>
+<%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty? && summary.empty?)],
+              data: { pins_target: "panel", channel: channel, pinned: pins.select(&:message_id).to_h { |p| [p.key, p.id] }.to_json },
+              "aria-label": channel ? "Summary and pinned paragraphs" : "Pinned paragraphs" do %>
+  <button type="button" class="pins-strip" data-action="pins#expand" title="<%= channel ? "Show the summary and pins" : "Show pinned paragraphs" %>"><%= channel ? "≡ Summary · " : "" %>📌 <%= pins.size %></button>
   <div class="pins-body">
     <div class="pins-head">
-      <strong>Pinned (<%= pins.size %>)</strong>
+      <% if channel %>
+        <div class="panel-tabs" role="group" aria-label="Panel">
+          <button type="button" data-tab="summary" data-action="pins#setTab">Summary (<%= summary.size %>)</button>
+          <button type="button" data-tab="pinned" data-action="pins#setTab">Pinned (<%= pins.size %>)</button>
+        </div>
+      <% else %>
+        <strong>Pinned (<%= pins.size %>)</strong>
+      <% end %>
       <div class="pins-tools">
-        <div class="pins-views" role="group" aria-label="View">
+        <div class="pins-views pinned-only" role="group" aria-label="View">
           <button type="button" data-view="text" data-action="pins#setView">Text</button>
           <button type="button" data-view="table" data-action="pins#setView">Table</button>
         </div>
-        <button type="button" class="pins-tool" data-action="pins#copy" title="Copy all pins as markdown">Copy all</button>
+        <button type="button" class="pins-tool pinned-only" data-action="pins#copy" title="Copy all pins as markdown">Copy all</button>
         <button type="button" class="pins-tool" data-action="pins#collapse" title="Hide the panel" aria-label="Hide the panel">»</button>
       </div>
     </div>
+    <% if channel %>
+      <ol class="summary-list">
+        <% summary.each do |m| %>
+          <%= tag.li class: ["summary-item", channel_author_class(m), ("unsummarized" if m.summary.blank?)] do %>
+            <a href="#message_<%= m.id %>" data-action="pins#jump" data-message-id="<%= m.id %>"
+               title="<%= m.summary.present? ? "Jump to the message" : "Not summarized yet — first sentence of the message" %>">
+              <span class="summary-meta"><span class="msg-number">#<%= m.id %></span>
+                <span class="summary-author"><%= m.author_label %></span>
+                <span class="pin-time"><%= l(m.created_at, format: "%H:%M") %></span></span>
+              <span class="summary-text"><%= m.summary_line %></span>
+            </a>
+          <% end %>
+        <% end %>
+      </ol>
+    <% end %>
     <ol class="pins-list" data-controller="sortable" data-sortable-url-value="<%= reorder_conversation_pins_path(conversation) %>">
       <% pins.each do |pin| %>
         <%= tag.li class: "pin", data: { sortable_id: pin.id, pin_id: pin.id, markdown: pin_markdown(pin) } do %>

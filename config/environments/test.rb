@@ -50,4 +50,7 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # SPEC 016: no background summarizer (a real CLI call) unless a test turns it on.
+  config.x.summaries_enabled = false
 end

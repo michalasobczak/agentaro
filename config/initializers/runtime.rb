@@ -9,6 +9,9 @@ module AgentaroRuntime
   SCHEDULED = {}
   GENERATION = Hash.new(0)
   RACES_LOCK = Mutex.new
+  # SPEC 016: channel id => :running or :again (one summarizer per channel, re-run once if asked).
+  SUMMARIES = {}
+  SUMMARIES_LOCK = Mutex.new
 
   ACTIVE_LOCK = Mutex.new
   @active = 0

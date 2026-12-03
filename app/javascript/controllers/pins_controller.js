@@ -9,6 +9,7 @@ const COLLAPSED_KEY = "agentaro_pins_collapsed"
 const NARROW = "(max-width: 1199px)"
 const PINS_W_KEY = "agentaro_pins_width"
 const THREAD_W_KEY = "agentaro_thread_width"
+const TAB_KEY = "agentaro_panel_tab" // SPEC 016: Summary or Pinned in a channel
 
 function stored(key) {
   try { return window.localStorage.getItem(key) } catch { return null }
@@ -85,6 +86,7 @@ export default class extends Controller {
 
   panelTargetConnected(panel) {
     panel.dataset.view = stored(VIEW_KEY) === "table" ? "table" : "text"
+    panel.dataset.tab = panel.dataset.channel === "true" && stored(TAB_KEY) !== "pinned" ? "summary" : "pinned"
     panel.classList.toggle("collapsed", stored(COLLAPSED_KEY) === "1")
     if (this.drawerOpen) panel.classList.add("drawer-open")
     this.sync(panel)
@@ -116,7 +118,10 @@ export default class extends Controller {
     if (block.dataset.pinId) return this.request("DELETE", `${this.urlValue}/${block.dataset.pinId}`)
     const body = new URLSearchParams({ message_id: messageId, block_index: block.dataset.blockIndex })
     this.request("POST", this.urlValue, body)
-    if (this.hasPanelTarget) this.expandPanel()
+    if (this.hasPanelTarget) {
+      this.showTab("pinned")
+      this.expandPanel()
+    }
   }
 
   unpin(event) {
@@ -155,6 +160,17 @@ export default class extends Controller {
     const view = event.currentTarget.dataset.view
     store(VIEW_KEY, view)
     if (this.hasPanelTarget) this.panelTarget.dataset.view = view
+  }
+
+  // SPEC 016: Summary / Pinned tabs of a channel's panel; remembered per browser.
+  setTab(event) {
+    this.showTab(event.currentTarget.dataset.tab)
+  }
+
+  showTab(tab) {
+    if (!this.hasPanelTarget || this.panelTarget.dataset.channel !== "true") return
+    store(TAB_KEY, tab)
+    this.panelTarget.dataset.tab = tab
   }
 
   async copy(event) {

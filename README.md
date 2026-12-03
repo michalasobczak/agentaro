@@ -21,6 +21,7 @@ gems, run.
 | ChatGPT-style look, light/dark/auto mode (replaces the 7 themes) | done |
 | Grok / Antigravity adapters | to be determined (official CLIs not confirmed) |
 | Discussion channels (all CLIs in one natural thread, race for the floor) + cross-analysis | done |
+| Channel Summary tab: one sentence per message, by Claude Haiku (SPEC 016) | done |
 
 ## Requirements
 
