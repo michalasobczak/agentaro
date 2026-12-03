@@ -98,11 +98,11 @@ module Discussion
 
     def conclusion(conversation, focus, provider_key: nil)
       focus_line = focus.present? ? "Owner's focus: #{focus}\n" : ""
-      "#{CONCLUSION}#{focus_line}\nDiscussion:\n\n#{transcript(visible_to(conversation, provider_key))}"
+      "#{CONCLUSION}#{focus_line}\n#{History.for_card(conversation, provider_key: provider_key)}"
     end
 
     def analysis(conversation, provider_key: nil)
-      "#{ANALYSIS}\nDiscussion:\n\n#{transcript(visible_to(conversation, provider_key))}"
+      "#{ANALYSIS}\n#{History.for_card(conversation, provider_key: provider_key)}"
     end
   end
 end
