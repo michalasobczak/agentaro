@@ -2,56 +2,53 @@ require "open3"
 require "json"
 require "timeout"
 
-# SPEC 016: one-sentence summaries of a channel's messages for the Summary tab.
-# After a statement, one background call to Claude (Haiku) summarizes every message that has
-# none yet. One summarizer runs per channel; a request while it runs makes it go once more.
+# SPEC 016: the Summary tab of a channel — paragraphs, each covering a few minutes of the
+# discussion. A paragraph is written by Claude (Haiku) once the oldest unsummarized message is
+# `delay` old, so there is enough material; earlier paragraphs are never rewritten.
 module Summaries
-  OWN_MAX = 120 # an owner's message this short is its own summary (no model call)
-  BATCH = 30    # messages per CLI call
-  MAX_LENGTH = 200
+  BATCH = 20 # messages per paragraph when catching up on an older channel
 
   module_function
 
   def model = ENV.fetch("AGENTARO_SUMMARY_MODEL", "haiku")
+  def delay = ENV.fetch("AGENTARO_SUMMARY_DELAY", "180").to_i.seconds
 
   # Off in tests unless a test turns it on: it would start a real CLI in the background.
   def enabled? = Rails.configuration.x.summaries_enabled != false
 
   def unsummarized(conversation)
-    conversation.messages.where(summary: nil, status: "ok", role: %w[user assistant])
+    after = conversation.summary_paragraphs.maximum(:last_message_id) || 0
+    conversation.messages.where("messages.id > ?", after).where(status: "ok", role: %w[user assistant])
                 .where("kind IS NULL OR kind != ?", "command").where.not(content: [nil, ""])
   end
 
-  # Starts the summarizer for a channel in the background, if there is anything to do.
-  def request(conversation, broadcaster: Turbo::StreamsChannel)
-    return unless enabled? && conversation&.channel? && unsummarized(conversation).exists?
-    id = conversation.id
-    start = AgentaroRuntime::SUMMARIES_LOCK.synchronize do
-      if AgentaroRuntime::SUMMARIES[id]
-        AgentaroRuntime::SUMMARIES[id] = :again
-        false
-      else
-        AgentaroRuntime::SUMMARIES[id] = :running
-      end
-    end
-    return unless start
-    AgentaroRuntime.detach("summaries-#{id}") { run_until_done(id, broadcaster) }
+  # When the next paragraph is due: `delay` after the oldest message it will cover.
+  def due_at(conversation)
+    oldest = unsummarized(conversation).minimum(:created_at)
+    oldest && oldest + delay
   end
 
-  def run_until_done(id, broadcaster)
-    loop do
-      conversation = Conversation.find_by(id: id)
-      Runner.new(conversation, broadcaster: broadcaster).call if conversation
-      again = AgentaroRuntime::SUMMARIES_LOCK.synchronize do
-        next true if AgentaroRuntime::SUMMARIES[id] == :again && (AgentaroRuntime::SUMMARIES[id] = :running)
-        AgentaroRuntime::SUMMARIES.delete(id)
-        false
-      end
-      break unless again
+  # Schedules the next paragraph of a channel, unless one is already scheduled or running
+  # (that one requests again when it is done, so newer messages are never forgotten).
+  # `retry_after`: after a failed call, wait at least that long (no loop of failing calls).
+  def request(conversation, retry_after: nil)
+    return unless enabled? && conversation&.channel? && (due = due_at(conversation))
+    due = [due, Time.current + retry_after].max if retry_after
+    id = conversation.id
+    claimed = AgentaroRuntime::SUMMARIES_LOCK.synchronize do
+      next false if AgentaroRuntime::SUMMARIES[id]
+      AgentaroRuntime::SUMMARIES[id] = :scheduled
     end
-  rescue Exception # rubocop:disable Lint/RescueException - free the channel, then let detach log it
+    return unless claimed
+    SummaryJob.set(wait: [due - Time.current, 0].max).perform_later(id)
+  end
+
+  def run(id, summarizer: Summarizer.new, broadcaster: Turbo::StreamsChannel)
+    conversation = Conversation.find_by(id: id)
+    ok = conversation ? Runner.new(conversation, summarizer: summarizer, broadcaster: broadcaster).call : true
+  ensure
     AgentaroRuntime::SUMMARIES_LOCK.synchronize { AgentaroRuntime::SUMMARIES.delete(id) }
-    raise
+    request(conversation, retry_after: (delay unless ok)) if conversation
   end
 
   # The panel is the pins panel with a Summary tab; it is replaced as a whole.
@@ -60,7 +57,7 @@ module Summaries
     broadcaster.broadcast_replace_to(fresh, target: "pins-panel", partial: "pins/panel", locals: { conversation: fresh })
   end
 
-  # One pass over a channel's unsummarized messages.
+  # Writes the paragraphs for every unsummarized message (one per BATCH messages).
   class Runner
     def initialize(conversation, summarizer: Summarizer.new, broadcaster: Turbo::StreamsChannel)
       @conversation = conversation
@@ -69,66 +66,73 @@ module Summaries
     end
 
     def call
-      todo = Summaries.unsummarized(@conversation).to_a
-      return if todo.empty?
-      own, rest = todo.partition { |m| m.role == "user" && m.content.squish.length <= OWN_MAX }
-      # update_columns: a summary is not activity, the conversation keeps its place in the sidebar.
-      own.each { |m| m.update_columns(summary: m.content.squish) }
-      Summaries.broadcast(@conversation, @broadcaster) if own.any?
-      rest.each_slice(BATCH) do |batch|
-        found = begin
-          @summarizer.call(batch)
-        rescue StandardError => e
-          Rails.logger.warn("[summaries #{@conversation.id}] #{e.class}: #{e.message}")
-          {}
-        end
-        saved = batch.count do |m|
-          text = found[m.id].to_s.squish
-          text.present? && m.update_columns(summary: text.truncate(MAX_LENGTH))
-        end
-        Summaries.broadcast(@conversation, @broadcaster) if saved.positive?
+      Summaries.unsummarized(@conversation).to_a.each_slice(BATCH) do |batch|
+        previous = @conversation.summary_paragraphs.ordered.last&.content
+        text = @summarizer.call(batch, previous: previous)
+        @conversation.summary_paragraphs.create!(content: text, first_message_id: batch.first.id,
+                                                 last_message_id: batch.last.id)
+        Summaries.broadcast(@conversation, @broadcaster)
       end
+      true
+    rescue StandardError => e
+      # Left for the next request; the panel shows how many messages wait.
+      Rails.logger.warn("[summaries #{@conversation.id}] #{e.class}: #{e.message}")
+      false
     end
   end
 
-  # Calls Claude Code once for a batch of messages; returns { message_id => sentence }.
+  # Calls Claude Code once for a part of the discussion; returns 1-3 sentences of Markdown.
   class Summarizer
     class Error < StandardError; end
 
     PROMPT = <<~TEXT.freeze
-      Below are messages from a discussion. Summarize EACH message in ONE short sentence
-      (at most 15 words) that says what its author said, chose or proposed. Be faithful and add
-      no judgement. Start with a verb, without naming or describing the author
-      (for example "Prefers two spaces, as RuboCop does."). Write each sentence in the language
-      the message itself is written in, whatever other instructions say about language.
-      Reply ONLY with a JSON object that maps each message id to its sentence, like {"12": "..."}.
+      Below is the next part of a discussion between the owner ("You") and AI coding assistants.
+      Tell this part as a very short story of how the discussion moved on: what it was about,
+      where it went, what got settled or stayed open. 1 to 3 sentences, no more.
+      Summarize the part as a whole: do NOT go message by message or participant by participant,
+      and do not report who said what; name a participant only when it changed the course.
+      Be faithful and add no opinion of your own. No heading, no list, no preamble. Write in the
+      language most of these messages are written in, whatever other instructions say about
+      language. Reply with the story only.
     TEXT
     CONTENT_MAX = 4000
+    LENGTH_MAX = 800
 
-    def initialize(command: nil, model: Summaries.model, timeout: 120)
+    def initialize(command: nil, model: Summaries.model, timeout: 180)
       @command = command || CliProvider.find_by(key: "claude_code")&.command || "claude"
       @model = model
       @timeout = timeout
     end
 
-    def call(messages)
-      parse(run(prompt(messages)))
+    def call(messages, previous: nil)
+      parse(run(prompt(messages, previous: previous)))
     end
 
-    def prompt(messages)
+    def prompt(messages, previous: nil)
       items = messages.map do |m|
         body = m.content.to_s.truncate(CONTENT_MAX).gsub(%r{</?message[^>]*>}i, "")
-        %(<message id="#{m.id}" author="#{m.author_label.delete('"')}">\n#{body}\n</message>)
+        %(<message id="#{m.id}" author="#{self.class.author(m)}">\n#{body}\n</message>)
       end
-      "#{PROMPT}\n#{items.join("\n\n")}\n"
+      context = previous.present? ? "Summary of the part before (context only, do not repeat it):\n#{previous}\n\n" : ""
+      "#{PROMPT}\n#{context}#{items.join("\n\n")}\n"
     end
 
-    # The CLI's `--output-format json` result; the answer is in "result".
+    # "You", "Codex", "Claude Code (analysis)".
+    def self.author(message)
+      return "You" if message.role == "user"
+      name = CliProvider.find_by(key: message.provider.presence || message.conversation.provider_key)&.name ||
+             message.provider.to_s
+      name = "#{name} (#{message.kind.tr('_', ' ')})" if message.kind.present?
+      name.delete('"')
+    end
+
+    # The CLI's `--output-format json` result; the paragraph is in "result".
     def parse(output)
       data = JSON.parse(output.to_s)
       raise Error, data["result"].to_s.truncate(200) if data["is_error"]
-      json = data["result"].to_s[/\{.*\}/m] or raise Error, "no JSON object in the answer"
-      JSON.parse(json).each_with_object({}) { |(k, v), h| h[k.to_i] = v.to_s if k.to_s =~ /\A\d+\z/ }
+      text = data["result"].to_s.strip.sub(/\A```\w*\n?/, "").sub(/\n?```\z/, "").strip
+      raise Error, "empty answer" if text.empty?
+      text.truncate(LENGTH_MAX)
     rescue JSON::ParserError => e
       raise Error, "unreadable answer: #{e.message}"
     end

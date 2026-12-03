@@ -1,9 +1,10 @@
 <%# SPEC 011: pinned blocks of this conversation, as text or as a table.
-    SPEC 016: in a channel also a Summary tab - one sentence per message. %>
+    SPEC 016: in a channel also a Summary tab - short paragraphs, newest first, each covering a few minutes. %>
 <% pins = conversation.pins.ordered.to_a %>
 <% channel = conversation.channel? %>
-<% summary = channel ? conversation.messages.select(&:summarizable?) : [] %>
-<%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty? && summary.empty?)],
+<% paragraphs = channel ? conversation.summary_paragraphs.ordered.reverse : [] %>
+<% waiting = channel ? Summaries.unsummarized(conversation).count : 0 %>
+<%= tag.aside id: "pins-panel", class: ["pins-panel", ("empty" if pins.empty? && paragraphs.empty? && waiting.zero?)],
               data: { pins_target: "panel", channel: channel, pinned: pins.select(&:message_id).to_h { |p| [p.key, p.id] }.to_json },
               "aria-label": channel ? "Summary and pinned paragraphs" : "Pinned paragraphs" do %>
   <button type="button" class="pins-strip" data-action="pins#expand" title="<%= channel ? "Show the summary and pins" : "Show pinned paragraphs" %>"><%= channel ? "≡ Summary · " : "" %>📌 <%= pins.size %></button>
@@ -11,7 +12,7 @@
     <div class="pins-head">
       <% if channel %>
         <div class="panel-tabs" role="group" aria-label="Panel">
-          <button type="button" data-tab="summary" data-action="pins#setTab">Summary (<%= summary.size %>)</button>
+          <button type="button" data-tab="summary" data-action="pins#setTab">Summary (<%= paragraphs.size %>)</button>
           <button type="button" data-tab="pinned" data-action="pins#setTab">Pinned (<%= pins.size %>)</button>
         </div>
       <% else %>
@@ -27,19 +28,27 @@
       </div>
     </div>
     <% if channel %>
-      <ol class="summary-list">
-        <% summary.each do |m| %>
-          <%= tag.li class: ["summary-item", channel_author_class(m), ("unsummarized" if m.summary.blank?)] do %>
-            <a href="#message_<%= m.id %>" data-action="pins#jump" data-message-id="<%= m.id %>"
-               title="<%= m.summary.present? ? "Jump to the message" : "Not summarized yet — first sentence of the message" %>">
-              <span class="summary-meta"><span class="msg-number">#<%= m.id %></span>
-                <span class="summary-author"><%= m.author_label %></span>
-                <span class="pin-time"><%= l(m.created_at, format: "%H:%M") %></span></span>
-              <span class="summary-text"><%= m.summary_line %></span>
-            </a>
-          <% end %>
+      <% times = paragraphs.any? ? conversation.messages.where(id: paragraphs.flat_map { |p| [p.first_message_id, p.last_message_id] }).pluck(:id, :created_at).to_h : {} %>
+      <div class="summary-list">
+        <% if waiting.positive? %>
+          <% due = Summaries.due_at(conversation) %>
+          <p class="summary-waiting">
+            <%= pluralize(waiting, "new message") %> —
+            <%= due.future? ? "next paragraph at about #{l(due, format: "%H:%M")}, when there is more to summarize" : "summarizing…" %>
+          </p>
+        <% elsif paragraphs.empty? %>
+          <p class="summary-waiting">The summary starts a few minutes into the discussion.</p>
         <% end %>
-      </ol>
+        <% paragraphs.each do |para| %>
+          <section class="summary-para">
+            <a class="summary-range" href="#message_<%= para.first_message_id %>" data-action="pins#jump" data-message-id="<%= para.first_message_id %>"
+               title="Jump to the start of this part">
+              <%= [times[para.first_message_id], times[para.last_message_id]].compact.map { |t| l(t, format: "%H:%M") }.uniq.join("–") %>
+              · #<%= para.first_message_id %><%= "–##{para.last_message_id}" if para.last_message_id != para.first_message_id %></a>
+            <div class="summary-text markdown"><%= markdown(para.content) %></div>
+          </section>
+        <% end %>
+      </div>
     <% end %>
     <ol class="pins-list" data-controller="sortable" data-sortable-url-value="<%= reorder_conversation_pins_path(conversation) %>">
       <% pins.each do |pin| %>

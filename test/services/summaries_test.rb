@@ -1,14 +1,16 @@
 # encoding: utf-8
 require "test_helper"
 
-# SPEC 016: one-sentence summaries of a channel's messages.
+# SPEC 016: the Summary tab — paragraphs, each covering a few minutes of a channel.
 class SummariesTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   class Recorder
     attr_reader :calls
-    def initialize(answer = nil, &block) = (@calls = []; @answer = answer; @block = block)
-    def call(batch)
-      @calls << batch.map(&:id)
-      @block ? @block.call(batch) : @answer
+    def initialize(&block) = (@calls = []; @block = block)
+    def call(batch, previous: nil)
+      @calls << { ids: batch.map(&:id), previous: previous }
+      @block ? @block.call(batch) : "Paragraph #{@calls.size}."
     end
   end
 
@@ -25,55 +27,97 @@ class SummariesTest < ActiveSupport::TestCase
     @channel = Conversation.create!(project: project, mode: "channel", provider_key: "claude_code")
     @channel.participants.create!(provider_key: "claude_code", position: 0)
     @channel.participants.create!(provider_key: "codex", position: 1)
-    @short = @channel.messages.create!(role: "user", content: "@all  Which one   for a Rails refactor?")
-    @long = @channel.messages.create!(role: "assistant", provider: "claude_code", content: "Claude. " * 40)
+    @ask = @channel.messages.create!(role: "user", content: "@all Which one for a Rails refactor?")
+    @claude = @channel.messages.create!(role: "assistant", provider: "claude_code", content: "Claude, for long work.")
     @codex = @channel.messages.create!(role: "assistant", provider: "codex", content: "Small steps with tests.")
     @channel.messages.create!(role: "system", content: "Codex joined")
     @channel.messages.create!(role: "user", kind: "command", content: "/vote")
     @channel.messages.create!(role: "assistant", provider: "codex", content: "", status: "pending")
     @b = Broadcasts.new
+    AgentaroRuntime::SUMMARIES.clear
   end
 
-  test "only finished owner and participant messages are summarized" do
-    assert_equal [@short, @long, @codex].map(&:id), Summaries.unsummarized(@channel).pluck(:id)
+  teardown { AgentaroRuntime::SUMMARIES.clear }
+
+  test "only finished owner and participant messages after the last paragraph are material" do
+    assert_equal [@ask, @claude, @codex].map(&:id), Summaries.unsummarized(@channel).pluck(:id)
+    @channel.summary_paragraphs.create!(content: "x", first_message_id: @ask.id, last_message_id: @claude.id)
+    assert_equal [@codex.id], Summaries.unsummarized(@channel).pluck(:id)
   end
 
-  test "a short owner message is its own summary; the rest go to the model in one call" do
-    summarizer = Recorder.new { |batch| batch.to_h { |m| [m.id, "  Said   #{m.id}. "] } }
+  test "one paragraph per part, with the previous paragraph as context" do
+    summarizer = Recorder.new
     updated_at = @channel.reload.updated_at
     Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
 
-    assert_equal "@all Which one for a Rails refactor?", @short.reload.summary
-    assert_equal [[@long.id, @codex.id]], summarizer.calls
-    assert_equal "Said #{@long.id}.", @long.reload.summary
-    assert_equal "Said #{@codex.id}.", @codex.reload.summary
-    assert_equal ["pins-panel", "pins-panel"], @b.replaced
+    para = @channel.summary_paragraphs.sole
+    assert_equal ["Paragraph 1.", @ask.id, @codex.id], [para.content, para.first_message_id, para.last_message_id]
+    assert_equal [{ ids: [@ask.id, @claude.id, @codex.id], previous: nil }], summarizer.calls
+    assert_equal ["pins-panel"], @b.replaced
     assert_equal updated_at, @channel.reload.updated_at, "a summary is not activity"
-    assert_empty Summaries.unsummarized(@channel)
+
+    later = @channel.messages.create!(role: "assistant", provider: "claude_code", content: "Agreed.")
+    Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
+    assert_equal({ ids: [later.id], previous: "Paragraph 1." }, summarizer.calls.last)
+    assert_equal 2, @channel.summary_paragraphs.count
   end
 
-  test "a failing call leaves messages unsummarized; the fallback is the first sentence" do
+  test "an older channel is caught up in parts of at most BATCH messages" do
+    (Summaries::BATCH + 2).times { |i| @channel.messages.create!(role: "assistant", provider: "codex", content: "Point #{i}") }
+    summarizer = Recorder.new
+    Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
+    assert_equal [Summaries::BATCH, 5], summarizer.calls.map { |c| c[:ids].size }
+    assert_equal 2, @channel.summary_paragraphs.count
+  end
+
+  test "a failing call writes nothing; the messages wait for the next try" do
     summarizer = Recorder.new { raise Summaries::Summarizer::Error, "exit 1" }
     Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
-    assert_nil @codex.reload.summary
-    assert_equal "Small steps with tests.", @codex.summary_line
-    assert_equal "Claude.", @long.reload.summary_line
+    assert_empty @channel.summary_paragraphs
+    assert_equal 3, Summaries.unsummarized(@channel).count
   end
 
-  test "batches of at most BATCH messages" do
-    (Summaries::BATCH + 2).times { |i| @channel.messages.create!(role: "assistant", provider: "codex", content: "Point #{i} " * 20) }
-    summarizer = Recorder.new({})
-    Summaries::Runner.new(@channel, summarizer: summarizer, broadcaster: @b).call
-    assert_equal [Summaries::BATCH, 4], summarizer.calls.map(&:size)
+  test "the next paragraph is due a few minutes after its oldest message, scheduled once" do
+    Rails.configuration.x.summaries_enabled = true
+    @ask.update_columns(created_at: 1.minute.ago)
+    freeze_time do
+      assert_in_delta (1.minute.ago + Summaries.delay).to_f, Summaries.due_at(@channel).to_f, 1
+      assert_enqueued_with(job: SummaryJob, args: [@channel.id], at: Summaries.due_at(@channel)) { Summaries.request(@channel) }
+      assert_no_enqueued_jobs { Summaries.request(@channel) }
+    end
+  ensure
+    Rails.configuration.x.summaries_enabled = false
   end
 
-  test "plain text drops tables, code and Markdown marks" do
-    m = Message.new(role: "assistant", content: "## Pick\n\n| a | b |\n|---|---|\n\n```ruby\nx\n```\n**Codex** for [diffs](http://x). Then more.")
-    assert_equal "Pick Codex for diffs. Then more.", m.plain_text
-    assert_equal "Pick Codex for diffs.", m.summary_line
+  test "request does nothing when disabled, for single conversations or without new material" do
+    assert_no_enqueued_jobs { Summaries.request(@channel) }
+    Rails.configuration.x.summaries_enabled = true
+    single = Conversation.create!(project: @channel.project, mode: "single", provider_key: "claude_code")
+    single.messages.create!(role: "user", content: "hi")
+    @channel.summary_paragraphs.create!(content: "x", first_message_id: @ask.id, last_message_id: @codex.id)
+    assert_no_enqueued_jobs do
+      Summaries.request(single)
+      Summaries.request(@channel)
+    end
+  ensure
+    Rails.configuration.x.summaries_enabled = false
   end
 
-  test "the summarizer runs the CLI without tools in an empty directory and reads its JSON" do
+  test "after a failed call the next try waits the usual delay" do
+    Rails.configuration.x.summaries_enabled = true
+    AgentaroRuntime::SUMMARIES[@channel.id] = :scheduled
+    failing = Recorder.new { raise Summaries::Summarizer::Error, "busy" }
+    freeze_time do
+      assert_enqueued_with(job: SummaryJob, at: Time.current + Summaries.delay) do
+        Summaries.run(@channel.id, summarizer: failing, broadcaster: @b)
+      end
+    end
+    assert_equal :scheduled, AgentaroRuntime::SUMMARIES[@channel.id]
+  ensure
+    Rails.configuration.x.summaries_enabled = false
+  end
+
+  test "the summarizer runs the CLI without tools in an empty directory and returns the paragraph" do
     dir = Dir.mktmpdir
     script = File.join(dir, "fake")
     File.write(script, <<~RUBY)
@@ -81,39 +125,27 @@ class SummariesTest < ActiveSupport::TestCase
       require "json"
       input = $stdin.read
       File.write(#{File.join(dir, 'argv').inspect}, JSON.dump(argv: ARGV, cwd: Dir.pwd, prompt: input))
-      ids = input.scan(/<message id="(\\d+)"/).flatten
-      answer = "Here:\\n" + JSON.dump(ids.to_h { |id| [id, "summary of " + id] })
-      puts JSON.dump(type: "result", is_error: false, result: answer)
+      puts JSON.dump(type: "result", is_error: false, result: "```\\n**Codex** wants small steps.\\n```")
     RUBY
     File.chmod(0o755, script)
 
-    found = Summaries::Summarizer.new(command: script, model: "haiku").call([@long, @codex])
-    assert_equal({ @long.id => "summary of #{@long.id}", @codex.id => "summary of #{@codex.id}" }, found)
+    text = Summaries::Summarizer.new(command: script, model: "haiku").call([@ask, @codex], previous: "Earlier part.")
+    assert_equal "**Codex** wants small steps.", text
 
     run = JSON.parse(File.read(File.join(dir, "argv")))
     assert_equal ["-p", "--model", "haiku", "--tools", "", "--no-session-persistence", "--output-format", "json"], run["argv"]
     assert_equal File.realpath(Summaries::Summarizer.workdir), File.realpath(run["cwd"])
     assert_includes run["prompt"], %(<message id="#{@codex.id}" author="Codex">)
+    assert_includes run["prompt"], %(<message id="#{@ask.id}" author="You">)
+    assert_includes run["prompt"], "context only, do not repeat it):\nEarlier part."
+    assert_includes run["prompt"], "1 to 3 sentences"
   ensure
     FileUtils.rm_rf(dir)
   end
 
-  test "an error answer from the CLI raises" do
-    out = JSON.dump(type: "result", is_error: true, result: "rate limited")
-    assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(out) }
-    assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(JSON.dump(result: "no json")) }
-  end
-
-  test "request does nothing when disabled, for single conversations or when all is summarized" do
-    assert_not Summaries.enabled?
-    assert_nil Summaries.request(@channel)
-    Rails.configuration.x.summaries_enabled = true
-    single = Conversation.create!(project: @channel.project, mode: "single", provider_key: "claude_code")
-    single.messages.create!(role: "user", content: "hi")
-    assert_nil Summaries.request(single)
-    Summaries.unsummarized(@channel).update_all(summary: "done")
-    assert_nil Summaries.request(@channel)
-  ensure
-    Rails.configuration.x.summaries_enabled = false
+  test "an error or empty answer from the CLI raises" do
+    assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(JSON.dump(is_error: true, result: "limit")) }
+    assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse(JSON.dump(result: "  ")) }
+    assert_raises(Summaries::Summarizer::Error) { Summaries::Summarizer.new.parse("not json") }
   end
 end

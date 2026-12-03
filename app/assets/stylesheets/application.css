@@ -607,24 +607,21 @@ details.invite > summary:hover, details.invite[open] > summary { background: var
 .invite-option { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .invite-option .meta { margin-left: auto; font-size: 11.5px; }
 
-/* SPEC 016: Summary tab of a channel's panel (one sentence per message). */
+/* SPEC 016: Summary tab of a channel's panel (paragraphs, each covering a few minutes). */
 .panel-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
 .panel-tabs button { background: none; border: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
                      padding: 4px 10px; cursor: pointer; }
 .panel-tabs button:hover { color: var(--text); }
 .pins-panel[data-tab=summary] .panel-tabs [data-tab=summary],
 .pins-panel[data-tab=pinned] .panel-tabs [data-tab=pinned] { background: var(--accent); color: var(--accent-text); }
-.summary-list { display: none; list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex-direction: column; gap: 2px; }
+.summary-list { display: none; margin: 0; padding: 10px 14px; overflow-y: auto; flex-direction: column; gap: 14px; }
 .pins-panel[data-tab=summary] .summary-list { display: flex; }
 .pins-panel[data-tab=summary][data-view] .pins-list,
 .pins-panel[data-tab=summary][data-view] .pins-table,
 .pins-panel[data-tab=summary] .pinned-only { display: none; }
-.summary-item a { display: block; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
-.summary-item a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.summary-meta { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; color: var(--muted); }
-.summary-author { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
-.summary-item.author .summary-author { color: color-mix(in srgb, var(--author) 60%, var(--text)); }
-.summary-item.author .summary-author::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-                                               background: var(--author); margin-right: 5px; vertical-align: 1px; }
-.summary-text { display: block; font-size: 13px; line-height: 1.4; margin-top: 1px; }
-.summary-item.unsummarized .summary-text { color: var(--muted); font-style: italic; }
+.summary-range { font-size: 11.5px; color: var(--muted); text-decoration: none; font-variant-numeric: tabular-nums; }
+.summary-range:hover { color: var(--text); text-decoration: underline; }
+.summary-text { font-size: 13.5px; line-height: 1.55; margin-top: 3px; }
+.summary-text p { margin: 0; }
+.summary-text p + p { margin-top: 6px; }
+.summary-waiting { margin: 0; font-size: 12px; color: var(--muted); font-style: italic; }

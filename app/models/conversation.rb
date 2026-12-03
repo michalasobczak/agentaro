@@ -6,6 +6,7 @@ class Conversation < ApplicationRecord
   has_many :cli_sessions, dependent: :destroy
   has_many :participants, dependent: :destroy
   has_many :pins, dependent: :delete_all # SPEC 011
+  has_many :summary_paragraphs, dependent: :delete_all # SPEC 016
 
   validates :provider_key, presence: true
   validates :mode, inclusion: { in: %w[single channel] }

@@ -33,23 +33,6 @@ class Message < ApplicationRecord
   # SPEC 011: blocks of finished owner and model messages can be pinned (not while streaming).
   def pinnable? = status == "ok" && %w[user assistant].include?(role) && !command? && content.present?
 
-  # SPEC 016: what the channel's Summary tab lists (same messages that can be pinned).
-  def summarizable? = pinnable?
-
-  # Content as one line of plain text: no code blocks, table rows or Markdown marks.
-  def plain_text
-    text = content.to_s.gsub(/```.*?(```|\z)/m, " ")
-    text = text.lines.reject { |l| l.lstrip.start_with?("|") }.join(" ")
-    text.gsub(/!?\[([^\]]*)\]\([^)]*\)/, '\\1').gsub(/[#*_`>~]+/, "").squish
-  end
-
-  # The Summary tab's line: the model's sentence, or the first sentence of the message.
-  def summary_line
-    return summary if summary.present?
-    text = plain_text
-    (text[/\A.+?[.!?](?=\s|\z)/] || text).truncate(Summaries::OWN_MAX)
-  end
-
   # Who wrote it: "You" or the CLI (and model) that produced the answer (SPEC 006 G5).
   def author_label
     return "You" if role == "user"

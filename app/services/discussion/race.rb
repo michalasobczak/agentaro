@@ -147,7 +147,7 @@ module Discussion
     ensure
       unregister
       Broadcasts.status(conversation, broadcaster)
-      Summaries.request(conversation, broadcaster: broadcaster) # SPEC 016
+      Summaries.request(conversation) # SPEC 016
     end
 
     # --- called by contenders ---
